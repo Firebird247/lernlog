@@ -17,7 +17,8 @@ CSV-Datei aufs iPhone bringen (AirDrop, iCloud Drive, Mail → In Dateien sicher
 Die **installierte** App öffnen → Einstellungen → Daten → Bestehende Liste importieren → Datei auswählen → Importieren.
 
 ## Sichern
-Einstellungen → Datensicherung → **Sicherung erstellen** → In Dateien sichern.
+Einstellungen → Datensicherung → **Sicherung erstellen** → In Dateien sichern (am besten iCloud Drive, Ordner „Lernlog-Sicherungen“).
+Ist eine Sicherung fällig (Standard: alle 4 Wochen, einstellbar), erscheint auf „Lernen“ oben ein Hinweis.
 Wiederherstellen über **Aus Sicherung wiederherstellen**.
 
 ## Updates

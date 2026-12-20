@@ -83,6 +83,7 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
 <section class="screen" id="v-lernen">
   <h1 class="lt">Lernen</h1>
   <p class="sub" id="l-date"></p>
+  <div id="l-backup"></div>
   <div class="timer">
     <label class="cell tmod" style="margin-top:10px"><span>Modul</span><select id="t-mod" aria-label="Modul für die Stoppuhr"></select></label>
     <div class="clock idle" id="clock">00:00,0</div>
@@ -189,6 +190,9 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #00000026,0 1px 1px #00000029;transition:transform .3s var(--ease)}
 .switch:checked{background:var(--tint)}.switch:checked::after{transform:translateX(20px)}
 .unit{color:var(--sec);flex:none}
+.bk{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 16px;display:grid;gap:10px;border:1px solid color-mix(in srgb,var(--tint) 45%,transparent)}
+.bk b{font-weight:600}.bk p{margin:0;color:var(--sec);font-size:15px}.bk div{display:flex;gap:10px}.bk button{min-height:44px;border-radius:10px;border:0;font-weight:600;padding:0 16px}
+.bk .go{background:var(--tint);color:#fff;flex:1}.bk .later{background:var(--fill);color:var(--ink)}
 #m-donebox .cell:first-child::before{content:"";position:absolute;top:0;inset-inline:16px 0;border-top:.5px solid var(--sep)}
 .grade{flex:none;font-weight:700;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);border-radius:7px;padding:3px 8px;font-size:15px}
 </style>
@@ -222,6 +226,7 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
   <div class="group">
     <button class="cell press" id="b-save" type="button" style="color:var(--tint)">Sicherung erstellen</button>
     <label class="cell press" style="color:var(--tint);cursor:pointer">Aus Sicherung wiederherstellen<input type="file" id="b-load" accept=".json,application/json" hidden></label>
+    <label class="cell"><span>Erinnerung</span><select id="b-remind"><option value="28">Alle 4 Wochen</option><option value="14">Alle 2 Wochen</option><option value="0">Aus</option></select></label>
   </div>
   <p class="foot" id="b-info">Die Daten liegen nur auf diesem iPhone. Sichere sie ab und zu, z. B. in iCloud Drive.</p>
   <div class="group" style="margin-top:22px"><button class="cell danger press" id="e-wipe" type="button">Alle Daten löschen</button></div>
@@ -451,7 +456,7 @@ function renderLernen(){
   $('#l-recent').innerHTML=S.mods.size?sessRows(all.slice(0,5),true,'Starte die Stoppuhr oder trage eine Lernzeit ein.'):'<div class="empty">Leg zuerst deine Module an.<br><br><a class="pbtn press" href="#module">Zu den Modulen</a></div>';
   const un=unrated();
   $('#l-unrated').innerHTML=un.length?`<div class="sh"><h2>Ohne Bewertung</h2></div><div class="group"><button class="cell press" type="button" id="l-rate"><span class="st"><b>${un.length} ${un.length===1?'Lerneinheit':'Lerneinheiten'} nachtragen</b><small>Verständnis und Belastung fehlen noch, älteste zuerst</small></span>${chev}</button></div>`:'';
-  renderNext();
+  renderNext();backupBanner();
 }
 function renderModules(){
   const ms=mods(),all=sessList();
@@ -678,7 +683,7 @@ $('#e-wipe').addEventListener('click',()=>ask('Alle Daten löschen?',`${S.mods.s
 /* ---------- Datensicherung ---------- */
 const BKEY='lernlog-lastbackup';
 function showBackupInfo(){let t='';try{t=localStorage.getItem(BKEY)||''}catch(e){}$('#b-info').textContent='Die Daten liegen nur auf diesem iPhone. '+(t?`Letzte Sicherung: ${new Date(+t).toLocaleDateString('de-DE')}.`:'Noch keine Sicherung erstellt.')+' Speichere sie z. B. in iCloud Drive.'}
-$('#b-save').addEventListener('click',async()=>{
+async function doBackup(){
   const data={app:'lernlog',format:1,exported:new Date().toISOString(),mods:[...S.mods.values()],sess:[...S.sess.values()],set:S.set,timer:S.timer};
   const name=`lernlog-sicherung-${today()}.json`;
   const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
@@ -686,9 +691,25 @@ $('#b-save').addEventListener('click',async()=>{
   try{
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name})}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
-    try{localStorage.setItem(BKEY,String(Date.now()))}catch(e){}showBackupInfo();toast('Sicherung erstellt')
+    try{localStorage.setItem(BKEY,String(Date.now()));localStorage.removeItem('lernlog-snooze')}catch(e){}showBackupInfo();backupBanner();toast('Sicherung erstellt')
   }catch(e){if(e.name!=='AbortError')toast('Sicherung fehlgeschlagen')}
-});
+}
+$('#b-save').addEventListener('click',doBackup);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const remindDays=()=>{const v=lsGet('lernlog-remind');return v==null?28:+v};
+function backupBanner(){
+  const box=$('#l-backup');if(!box)return;
+  const days=remindDays(),last=+lsGet(BKEY)||0,snooze=+lsGet('lernlog-snooze')||0,now=Date.now();
+  const has=S.sess.size||S.mods.size;
+  const due=days>0&&has&&now>snooze&&(!last||now-last>=days*864e5);
+  if(!due){box.innerHTML='';return}
+  const ago=last?Math.floor((now-last)/864e5):null;
+  box.innerHTML=`<div class="bk"><b>Datensicherung fällig</b><p>${ago==null?'Du hast noch keine Sicherung erstellt.':`Deine letzte Sicherung ist ${ago} Tage alt.`} Sichere deine ${S.sess.size} Lerneinheiten, z. B. in iCloud Drive.</p><div><button type="button" class="go press" id="bk-go">Jetzt sichern</button><button type="button" class="later press" id="bk-later">In 3 Tagen</button></div></div>`;
+  $('#bk-go').onclick=doBackup;
+  $('#bk-later').onclick=()=>{try{localStorage.setItem('lernlog-snooze',String(Date.now()+3*864e5))}catch(e){}backupBanner();toast('Ich erinnere dich in 3 Tagen')};
+}
+$('#b-remind').value=String(remindDays());
+$('#b-remind').addEventListener('change',e=>{try{localStorage.setItem('lernlog-remind',e.target.value)}catch(err){}backupBanner();toast(e.target.value==='0'?'Erinnerung aus':'Erinnerung gesichert')});
 $('#b-load').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   let d;try{d=JSON.parse(await f.text())}catch(err){toast('Die Datei ist keine Lernlog-Sicherung');return}
