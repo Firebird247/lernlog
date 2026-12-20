@@ -113,6 +113,7 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
   <h1 class="lt">Module</h1>
   <p class="sub" id="m-sub"></p>
   <div class="group" id="m-list"></div>
+  <div id="m-donelist"></div>
   <p class="foot">Tippe auf ein Modul, um „Als Nächstes“ und die Lerneinheiten zu sehen.</p>
 </section>
 
@@ -128,12 +129,12 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
   <h1 class="lt" id="d-title"></h1>
   <p class="sub" id="d-sub"></p>
   <div class="tiles" id="d-kpis"></div>
-  <div class="sh"><h2>Als Nächstes</h2></div>
+  <div id="d-nextwrap"><div class="sh"><h2>Als Nächstes</h2></div>
   <textarea class="next" id="d-next" aria-label="Als Nächstes in diesem Modul" placeholder="Was steht noch an? z. B. Aufgabe 3.4 rechnen, Buch S. 112–130 lesen"></textarea>
-  <p class="saved" id="d-saved" aria-live="polite"></p>
+  <p class="saved" id="d-saved" aria-live="polite"></p></div>
   <div class="sh"><h2>Lerneinheiten</h2><button class="linkbtn" id="d-add" type="button">Eintragen</button></div>
   <div class="group" id="d-list"></div>
-  <div class="group" style="margin-top:30px"><button class="cell danger press" id="d-del" type="button">Modul löschen</button></div>
+  <div class="group" style="margin-top:30px"><button class="cell press" id="d-close" type="button" style="color:var(--tint);justify-content:center;font-weight:500">Modul abschließen</button><button class="cell danger press" id="d-del" type="button">Modul löschen</button></div>
 </section>
 
 <!-- ============ STATISTIK ============ -->
@@ -188,6 +189,8 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #00000026,0 1px 1px #00000029;transition:transform .3s var(--ease)}
 .switch:checked{background:var(--tint)}.switch:checked::after{transform:translateX(20px)}
 .unit{color:var(--sec);flex:none}
+#m-donebox .cell:first-child::before{content:"";position:absolute;top:0;inset-inline:16px 0;border-top:.5px solid var(--sep)}
+.grade{flex:none;font-weight:700;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);border-radius:7px;padding:3px 8px;font-size:15px}
 </style>
 <section class="screen" id="v-einstellungen" hidden>
   <h1 class="lt">Einstellungen</h1>
@@ -311,6 +314,13 @@ dialog.alert{border:0;padding:0;width:min(290px,calc(100vw - 48px));border-radiu
         <label class="cell"><span>ECTS</span><input type="number" id="m-ects" min="0" step="0.5" inputmode="decimal" placeholder="–"></label>
         <label class="cell"><span>Prüfung</span><input type="date" id="m-exam"></label>
       </div>
+      <div><p class="sec-t">Abschluss</p><div class="group">
+        <label class="cell"><span>Modul abgeschlossen</span><input type="checkbox" class="switch" id="m-done" role="switch"></label>
+        <div id="m-donebox">
+          <label class="cell"><span>Modulnote</span><input id="m-grade" inputmode="decimal" placeholder="z. B. 1,7" autocomplete="off"></label>
+          <label class="cell col"><span style="color:var(--sec);font-size:15px">Anmerkung</span><textarea id="m-gnote" placeholder="Art der Prüfung, z. B. Klausur 90 Min., Hausarbeit, mündlich …"></textarea></label>
+        </div>
+      </div></div>
       <div><p class="sec-t">Farbe</p><div class="group"><div class="swatches" id="m-colors"></div></div></div>
       <p class="err" id="m-err" role="alert"></p>
     </div>
@@ -387,7 +397,9 @@ const label=m=>m.short||m.name;
 const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
 function inRange(list,r){if(r==='all')return list;const from=new Date();from.setDate(from.getDate()-(+r-1));const f=dstr(from);return list.filter(s=>s.date>=f)}
 function streak(list){const days=new Set(list.map(s=>s.date));const d=new Date();if(!days.has(dstr(d)))d.setDate(d.getDate()-1);let n=0;while(days.has(dstr(d))){n++;d.setDate(d.getDate()-1)}return n}
-function examInfo(m){if(!m.exam)return null;const d=dayDiff(today(),m.exam);return{d,text:d<0?'Prüfung vorbei':d===0?'Prüfung heute':'Prüfung in '+d+(d===1?' Tag':' Tagen'),soon:d>=0&&d<=21}}
+const active=()=>mods().filter(m=>!m.done);
+function gradeAvg(){const g=mods().filter(m=>m.done&&typeof m.grade==='number');if(!g.length)return null;const w=g.every(m=>m.ects>0);const tw=g.reduce((a,m)=>a+(w?m.ects:1),0);return{v:g.reduce((a,m)=>a+m.grade*(w?m.ects:1),0)/tw,n:g.length,w}}
+function examInfo(m){if(!m.exam||m.done)return null;const d=dayDiff(today(),m.exam);return{d,text:d<0?'Prüfung vorbei':d===0?'Prüfung heute':'Prüfung in '+d+(d===1?' Tag':' Tagen'),soon:d>=0&&d<=21}}
 
 /* ---------- render pieces ---------- */
 const tile=(l,v,hl)=>`<div class="tile${hl?' hl':''}"><small>${esc(l)}</small><b>${esc(v)}</b></div>`;
@@ -443,21 +455,26 @@ function renderLernen(){
 }
 function renderModules(){
   const ms=mods(),all=sessList();
-  $('#m-sub').textContent=ms.length?ms.length+(ms.length===1?' Modul':' Module')+' · '+hrs(sum(all))+' gelernt':'Noch keine Module';
+  const nd=ms.filter(m=>m.done).length;
+  $('#m-sub').textContent=ms.length?(ms.length-nd)+' aktiv'+(nd?' · '+nd+' abgeschlossen':'')+' · '+hrs(sum(all))+' gelernt':'Noch keine Module';
   if(!ms.length){$('#m-list').innerHTML='<div class="empty">Tippe oben auf +, um dein erstes Modul mit Kürzel anzulegen.</div>';return}
-  $('#m-list').innerHTML=ms.map(m=>{const l=all.filter(s=>s.moduleId===m.id),nx=firstLine(m.next),ex=examInfo(m);
+  const row=m=>{const l=all.filter(s=>s.moduleId===m.id),nx=m.done?'':firstLine(m.next),ex=examInfo(m);
     const bits=[m.short?m.name:'',hrs(sum(l)),nx?'Als Nächstes: '+nx:''].filter(Boolean);
-    return `<a class="cell ind press" href="#modul-${esc(m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(label(m))}</b><small>${esc(bits.join(' · '))}${ex&&ex.d>=0?` · <span class="${ex.soon?'exam-soon':''}">${esc(ex.text)}</span>`:''}</small></span>${chev}</a>`}).join('');
+    return `<a class="cell ind press" href="#modul-${esc(m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(label(m))}</b><small>${esc(bits.join(' · '))}${ex&&ex.d>=0?` · <span class="${ex.soon?'exam-soon':''}">${esc(ex.text)}</span>`:''}</small></span>${m.done&&typeof m.grade==='number'?`<span class="grade">${esc(n1.format(m.grade))}</span>`:''}${chev}</a>`};
+  const act=ms.filter(m=>!m.done),dn=ms.filter(m=>m.done),ga=gradeAvg();
+  $('#m-list').hidden=!act.length;
+  $('#m-list').innerHTML=act.map(row).join('');
+  $('#m-donelist').innerHTML=dn.length?`<div class="sh"><h2>Abgeschlossen</h2>${ga?`<span class="mute" style="color:var(--sec);font-size:15px">Ø Note ${esc(n1.format(ga.v))}${ga.w?' (nach ECTS)':''}</span>`:''}</div><div class="group">${dn.map(row).join('')}</div>`:'';
 }
 function renderDetail(){
   const id=location.hash.slice(7),m=S.mods.get(id);
   if(!m){$('#d-title').textContent='Modul nicht gefunden';$('#d-sub').textContent='';$('#d-kpis').innerHTML='';$('#d-list').innerHTML='';return}
   $('#d-title').innerHTML=`<i class="dot" style="background:${esc(m.color)};width:16px;height:16px;vertical-align:.15em"></i> ${esc(label(m))}`;
   const ex=examInfo(m);
-  $('#d-sub').innerHTML=esc([m.short?m.name:'',m.ects?nf.format(m.ects)+' ECTS':''].filter(Boolean).join(' · '))+(ex?`<br><span class="${ex.soon?'exam-soon':''}">${esc(ex.text)} (${esc(pdate(m.exam).toLocaleDateString('de-DE'))})</span>`:'');
+  $('#d-sub').innerHTML=esc([m.short?m.name:'',m.ects?nf.format(m.ects)+' ECTS':''].filter(Boolean).join(' · '))+(m.done?`<br><span style="color:var(--tint);font-weight:500">Abgeschlossen${m.doneAt?' am '+esc(new Date(m.doneAt).toLocaleDateString('de-DE')):''}</span>${m.gradeNote?'<br>'+esc(m.gradeNote):''}`:'')+(ex?`<br><span class="${ex.soon?'exam-soon':''}">${esc(ex.text)} (${esc(pdate(m.exam).toLocaleDateString('de-DE'))})</span>`:'');
   const l=sessList().filter(s=>s.moduleId===id);
-  $('#d-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+tile('Einheiten',String(l.length))+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'')+(m.ects?tile('Stunden je ECTS',nf.format(sum(l)/60/m.ects)):'');
-  mountNext($('#d-next'),id,$('#d-saved'));
+  $('#d-kpis').innerHTML=(m.done&&typeof m.grade==='number'?tile('Modulnote',n1.format(m.grade),true):'')+tile('Lernzeit',hrs(sum(l)),!(m.done&&typeof m.grade==='number'))+tile('Einheiten',String(l.length))+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'')+(m.ects?tile('Stunden je ECTS',nf.format(sum(l)/60/m.ects)):'');
+  mountNext($('#d-next'),id,$('#d-saved'));$('#d-nextwrap').hidden=!!m.done;$('#d-close').textContent=m.done?'Abschluss bearbeiten':'Modul abschließen';
   $('#d-list').innerHTML=sessRows(l,false,'Noch keine Lerneinheiten in diesem Modul.');
 }
 function renderStats(){
@@ -465,7 +482,8 @@ function renderStats(){
   document.querySelectorAll('#s-range button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===S.range)));
   const rl={all:'insgesamt',30:'in 30 Tagen',7:'in 7 Tagen'}[S.range];
   $('#s-title').textContent=l.length?`${hrs(sum(l))} ${rl} gelernt, Ø Verständnis ${fa(avg(l,'understanding'))}`:'Noch keine Daten in diesem Zeitraum';
-  $('#s-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+tile('Einheiten',String(l.length))+tile('Ø Dauer',l.length?dur(sum(l)/l.length):'–')+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'');
+  const ga=gradeAvg();
+  $('#s-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+(ga?tile(ga.w?'Ø Note (nach ECTS)':'Ø Note',n1.format(ga.v)):'')+tile('Einheiten',String(l.length))+tile('Ø Dauer',l.length?dur(sum(l)/l.length):'–')+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'');
   const m0=monday(new Date()),wks=[];
   for(let i=11;i>=0;i--){const a=new Date(m0);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);wks.push({a:dstr(a),b:dstr(b),lab:a.getDate()+'.'+(a.getMonth()+1)+'.',cur:i===0})}
   wks.forEach(w=>{const x=all.filter(s=>s.date>=w.a&&s.date<w.b);w.min=sum(x);w.u=avg(x,'understanding');w.l=avg(x,'load');w.f=avg(x,'focus')});
@@ -486,11 +504,14 @@ function renderStats(){
 /* ---------- module selects ---------- */
 let modSig='';
 function fillModSelects(){
-  const ms=mods(),sig=ms.map(m=>m.id+m.name+m.short).join('|');
+  const ms=mods(),sig=ms.map(m=>m.id+m.name+m.short+!!m.done).join('|');
   if(sig===modSig)return;modSig=sig;
-  const opts=ms.map(m=>`<option value="${esc(m.id)}">${esc(m.short?m.short+' · '+m.name:m.name)}</option>`).join('');
-  for(const sel of[$('#t-mod'),$('#s-mod')]){const v=sel.value;sel.innerHTML=`<option value="">${ms.length?'Auswählen':'Kein Modul angelegt'}</option>`+opts;if(S.mods.has(v))sel.value=v}
-  if(S.mods.has(S.timer.mod))$('#t-mod').value=S.timer.mod;
+  const opt=m=>`<option value="${esc(m.id)}">${esc(m.short?m.short+' · '+m.name:m.name)}</option>`;
+  const act=ms.filter(m=>!m.done),dn=ms.filter(m=>m.done);
+  const first=`<option value="">${act.length?'Auswählen':ms.length?'Kein aktives Modul':'Kein Modul angelegt'}</option>`;
+  const tv=$('#t-mod').value;$('#t-mod').innerHTML=first+act.map(opt).join('');if(act.some(m=>m.id===tv))$('#t-mod').value=tv;
+  const sv=$('#s-mod').value;$('#s-mod').innerHTML=first+act.map(opt).join('')+(dn.length?`<optgroup label="Abgeschlossen">${dn.map(opt).join('')}</optgroup>`:'');if(S.mods.has(sv))$('#s-mod').value=sv;
+  if(S.mods.has(S.timer.mod)&&!S.mods.get(S.timer.mod).done)$('#t-mod').value=S.timer.mod;
 }
 
 /* ---------- stopwatch ---------- */
@@ -503,7 +524,7 @@ function renderTimer(){
   $('#t-stop').disabled=!el;$('#t-reset').hidden=!el;
   const m=S.mods.get(t.mod);
   $('#tstat').textContent=t.run?`Läuft seit ${new Date(t.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr${m?' · '+label(m):''}`:el?'Pausiert':(S.mods.size?'Wähle ein Modul und starte die Stoppuhr':'Leg zuerst ein Modul an');
-  if(S.mods.has(t.mod)&&$('#t-mod').value!==t.mod)$('#t-mod').value=t.mod;
+  if(S.mods.has(t.mod)&&!S.mods.get(t.mod).done&&$('#t-mod').value!==t.mod)$('#t-mod').value=t.mod;
   document.title=t.run?fmtClock(el).replace(/,\d$/,'')+' · Lernlog':'Lernlog Studium';
 }
 setInterval(()=>{if(S.timer.run)renderTimer()},100);
@@ -603,22 +624,29 @@ $('#s-discard').addEventListener('click',()=>{const old={...S.timer};put.timer({
 let mColor=COLORS[0];
 $('#m-colors').innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Farbe ${c}" aria-pressed="false"></button>`).join('');
 const setColor=c=>{mColor=c;document.querySelectorAll('#m-colors button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===c)))};
+$('#m-done').addEventListener('change',e=>{$('#m-donebox').hidden=!e.target.checked;if(e.target.checked)setTimeout(()=>$('#m-grade').focus(),50)});
 $('#m-colors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)setColor(b.dataset.c)});
 function openMod(m={}){
   $('#m-id').value=m.id||'';$('#m-name').value=m.name||'';$('#m-short').value=m.short||'';$('#m-ects').value=m.ects??'';$('#m-exam').value=m.exam||'';
+  $('#m-done').checked=!!m.done;$('#m-grade').value=m.grade!=null?n1.format(m.grade):'';$('#m-gnote').value=m.gradeNote||'';$('#m-donebox').hidden=!m.done;
   setColor(m.color||COLORS[S.mods.size%COLORS.length]);$('#m-err').textContent='';
   $('#m-dlgtitle').textContent=m.id?'Modul bearbeiten':'Neues Modul';
   openSheet($('#modDlg'));
 }
-function readMod(){return{id:$('#m-id').value,name:$('#m-name').value.trim(),short:$('#m-short').value.trim(),ects:$('#m-ects').value===''?null:+$('#m-ects').value,exam:$('#m-exam').value,color:mColor}}
+function readMod(){return{id:$('#m-id').value,name:$('#m-name').value.trim(),short:$('#m-short').value.trim(),ects:$('#m-ects').value===''?null:+$('#m-ects').value,exam:$('#m-exam').value,color:mColor,done:$('#m-done').checked,gradeText:$('#m-grade').value.trim(),gradeNote:$('#m-gnote').value.trim()}}
 $('#modForm').addEventListener('submit',e=>{
   e.preventDefault();const v=readMod();
   if(!v.name)return $('#m-err').textContent='Bitte gib einen Namen ein.';
-  const old=S.mods.get(v.id);
-  put.mod({...(old||{}),...v,id:v.id||uid('m'),createdAt:old?.createdAt||Date.now()});
-  closeSheet($('#modDlg'));toast(old?'Modul gesichert':'Modul angelegt');
+  let grade=null;
+  if(v.done&&v.gradeText){grade=parseFloat(v.gradeText.replace(',','.'));if(!(grade>=1&&grade<=5))return $('#m-err').textContent='Die Note muss zwischen 1,0 und 5,0 liegen.'}
+  const old=S.mods.get(v.id);const {gradeText,...rest}=v;
+  const m={...(old||{}),...rest,grade:v.done?grade:null,gradeNote:v.done?v.gradeNote:(old?.gradeNote||''),doneAt:v.done?(old?.doneAt||Date.now()):null,id:v.id||uid('m'),createdAt:old?.createdAt||Date.now()};
+  put.mod(m);
+  if(m.done&&S.timer.mod===m.id&&!S.timer.run&&!S.timer.acc)put.timer({...DEF_T});
+  closeSheet($('#modDlg'));toast(!old?'Modul angelegt':m.done&&!old.done?'Modul abgeschlossen'+(grade?` · Note ${n1.format(grade)}`:''):'Modul gesichert');
 });
 $('#m-new').addEventListener('click',()=>openMod());
+$('#d-close').addEventListener('click',()=>{const m=S.mods.get(location.hash.slice(7));if(!m)return;openMod({...m,done:true});setTimeout(()=>{$('#m-done').closest('.group').scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'})},reduced?0:420)});
 $('#d-edit').addEventListener('click',()=>{const m=S.mods.get(location.hash.slice(7));if(m)openMod(m)});
 $('#d-add').addEventListener('click',()=>openSess({mod:location.hash.slice(7)}));
 let askFn=null;

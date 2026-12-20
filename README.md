@@ -21,4 +21,4 @@ Einstellungen → Datensicherung → **Sicherung erstellen** → In Dateien sich
 Wiederherstellen über **Aus Sicherung wiederherstellen**.
 
 ## Updates
-Neue `index.html` hochladen und in `sw.js` die `VERSION` hochzählen (aktuell `lernlog-v1`). Die Daten auf dem iPhone bleiben erhalten.
+Neue `index.html` hochladen und in `sw.js` die `VERSION` hochzählen (aktuell `lernlog-v2`). Die Daten auf dem iPhone bleiben erhalten.
