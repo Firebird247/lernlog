@@ -157,6 +157,9 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
 .hbar .tr{height:10px;background:var(--fill);border-radius:5px;overflow:hidden}.hbar .tr i{display:block;height:100%;border-radius:5px}
 .hbar em{font-style:normal;color:var(--sec);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .stack2{display:grid;gap:10px}
+.pg{display:grid;gap:14px;margin-top:10px}.pg .row{display:grid;gap:6px}.pg .top{display:flex;justify-content:space-between;gap:10px;font-size:15px}.pg .top em{font-style:normal;color:var(--sec);font-variant-numeric:tabular-nums}
+.pg .tr{position:relative;height:14px;background:var(--fill);border-radius:7px;overflow:hidden}.pg .tr i{position:absolute;inset-block:0;left:0;border-radius:7px}.pg .tr b{position:absolute;inset-block:-3px;width:2px;background:var(--ink);border-radius:1px}
+.pg .msg{font-size:15px;font-weight:600}
 .mood{display:grid;grid-template-columns:5.6em repeat(8,minmax(0,1fr));gap:3px;align-items:center;font-size:12px;color:var(--sec)}
 .mood b{display:grid;place-items:center;height:26px;border-radius:6px;font-size:11px;font-weight:600;color:var(--ink);background:var(--fill);font-variant-numeric:tabular-nums}
 .mood .q1{background:#ff3b30;color:#fff}.mood .q2{background:#ff9500;color:#1c1c1e}.mood .q3{background:#ffd60a;color:#1c1c1e}.mood .q4{background:#a6dc3c;color:#1c1c1e}.mood .q5{background:#30d158;color:#1c1c1e}
@@ -170,6 +173,7 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
   <p class="sub" id="s-title"></p>
   <div class="seg" id="s-range" role="group" aria-label="Zeitraum"><button type="button" data-r="all" aria-pressed="true">Alles</button><button type="button" data-r="30" aria-pressed="false">30 Tage</button><button type="button" data-r="7" aria-pressed="false">7 Tage</button></div>
   <div class="tiles" id="s-kpis" style="margin-top:14px"></div>
+  <div id="s-prog"></div>
   <div class="stack2" style="margin-top:10px">
     <div class="card"><h3>Stunden pro Woche</h3><p class="foot">Letzte 12 Wochen, die aktuelle in Grün</p><div class="weeks" id="s-weeks"></div></div>
     <div class="card"><h3>Zeit pro Modul</h3><div id="s-modbars" style="margin-top:6px"></div></div>
@@ -194,7 +198,7 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
 .bk{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 16px;display:grid;gap:10px;border:1px solid color-mix(in srgb,var(--tint) 45%,transparent)}
 .bk b{font-weight:600}.bk p{margin:0;color:var(--sec);font-size:15px}.bk div{display:flex;gap:10px}.bk button{min-height:44px;border-radius:10px;border:0;font-weight:600;padding:0 16px}
 .bk .go{background:var(--tint);color:#fff;flex:1}.bk .later{background:var(--fill);color:var(--ink)}
-#m-donebox .cell:first-child::before{content:"";position:absolute;top:0;inset-inline:16px 0;border-top:.5px solid var(--sep)}
+#m-donebox .cell:first-child::before,#p-box .cell:first-child::before{content:"";position:absolute;top:0;inset-inline:16px 0;border-top:.5px solid var(--sep)}
 .grade{flex:none;font-weight:700;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);border-radius:7px;padding:3px 8px;font-size:15px}
 </style>
 <section class="screen" id="v-einstellungen" hidden>
@@ -210,6 +214,17 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
     <label class="cell"><span>Konzentration abfragen</span><input type="checkbox" class="switch" id="e-focus" role="switch"></label>
   </div>
   <p class="foot">Verständnis und Belastung werden immer abgefragt, jeweils von 1 (schlecht) bis 5 (gut).</p>
+  <div class="sh"><h2>Studienfortschritt</h2></div>
+  <div class="group">
+    <label class="cell"><span>Soll-Ist-Vergleich anzeigen</span><input type="checkbox" class="switch" id="p-on" role="switch"></label>
+    <div id="p-box">
+      <label class="cell"><span>Studienbeginn</span><input type="date" id="p-start"></label>
+      <label class="cell"><span>Regelstudienzeit</span><input type="number" id="p-years" min="0.5" step="0.5" inputmode="decimal"><span class="unit">Jahre</span></label>
+      <label class="cell"><span>ECTS gesamt</span><input type="number" id="p-ects" min="1" step="1" inputmode="numeric"></label>
+      <label class="cell"><span>Stunden je ECTS</span><input type="number" id="p-hpe" min="1" step="1" inputmode="numeric"><span class="unit">Std.</span></label>
+    </div>
+  </div>
+  <p class="foot">Zeigt in der Statistik, wie viele Stunden und ECTS du nach der bisherigen Studienzeit haben solltest und wie viele du hast.</p>
   <div class="sh"><h2>Lernmethoden</h2><button class="linkbtn" id="e-mreset" type="button">Standard</button></div>
   <textarea class="next" id="e-methods" aria-label="Lernmethoden, eine pro Zeile"></textarea>
   <p class="foot">Eine Methode pro Zeile. Erscheint als Auswahl beim Eintragen und in der Statistik.</p>
@@ -365,7 +380,9 @@ const RATES=[
   {k:'focus',label:'Konzentration',lo:'abgelenkt',hi:'voll fokussiert',req:false}];
 const DEF_T={run:false,t0:null,acc:0,start:null,mod:''};
 
-const DEF_SET={goal:null,focus:true,methods:null};
+const DEF_PROG={on:false,start:'2026-10-01',years:4,ects:180,hpe:25};
+const DEF_SET={goal:null,focus:true,methods:null,prog:DEF_PROG};
+const prog=()=>({...DEF_PROG,...(S.set.prog||{})});
 const S={mods:new Map(),sess:new Map(),timer:{...DEF_T},set:{...DEF_SET},ready:false,range:'all',pending:null};
 const focusOn=()=>S.set.focus!==false;
 const M=()=>S.set.methods&&S.set.methods.length?S.set.methods:METHODS;
@@ -483,11 +500,32 @@ function renderDetail(){
   mountNext($('#d-next'),id,$('#d-saved'));$('#d-nextwrap').hidden=!!m.done;$('#d-close').textContent=m.done?'Abschluss bearbeiten':'Modul abschließen';
   $('#d-list').innerHTML=sessRows(l,false,'Noch keine Lerneinheiten in diesem Modul.');
 }
+function renderProg(){
+  const box=$('#s-prog'),p=prog();
+  if(!p.on){box.innerHTML='';return}
+  const st=pdate(p.start),now=new Date(),end=new Date(st);end.setMonth(end.getMonth()+Math.round(p.years*12));
+  const tot=end-st,el=Math.min(Math.max(now-st,0),tot),f=tot>0?el/tot:0;
+  const sollE=p.ects*f,sollH=sollE*p.hpe,istH=sum([...S.sess.values()])/60;
+  const istE=mods().filter(m=>m.done&&m.ects>0).reduce((a,m)=>a+m.ects,0);
+  const diff=istH-sollH,totH=p.ects*p.hpe;
+  const weeksLeft=Math.max((end-now)/(7*864e5),0),need=weeksLeft>0?Math.max(totH-istH,0)/weeksLeft:0;
+  const mx=Math.max(totH*f,istH,1)*1.1;
+  const bar=(ist,soll,max,col)=>`<div class="tr"><i style="width:${Math.min(100,ist/max*100).toFixed(1)}%;background:${col}"></i><b style="left:calc(${Math.min(100,soll/max*100).toFixed(1)}% - 1px)" title="Soll"></b></div>`;
+  const emx=Math.max(sollE,istE,1)*1.1;
+  box.innerHTML=`<div class="card" style="margin-top:10px"><h3>Soll und Ist im Studium</h3><p class="foot">${esc(n1.format(f*100))} % der Studienzeit vorbei (${esc(st.toLocaleDateString('de-DE'))} bis ${esc(end.toLocaleDateString('de-DE'))}) · ${esc(nf.format(p.hpe))} Std. je ECTS · Strich = Soll</p>
+  <div class="pg">
+    <div class="row"><div class="top"><span>Lernstunden</span><em>${esc(nf.format(istH))} von ${esc(nf.format(sollH))} h Soll</em></div>${bar(istH,sollH,mx,diff>=0?'var(--tint)':'#ff9500')}</div>
+    <div class="row"><div class="top"><span>ECTS</span><em>${esc(nf.format(istE))} abgeschlossen von ${esc(nf.format(sollE))} Soll</em></div>${bar(istE,sollE,emx,istE>=sollE?'var(--tint)':'#ff9500')}</div>
+    <p class="msg" style="margin:0;color:${diff>=0?'var(--tint)':'#ff9500'}">${diff>=0?`${esc(nf.format(diff))} h vor dem Soll`:`${esc(nf.format(-diff))} h hinter dem Soll`}</p>
+    <p class="foot" style="margin:-8px 0 0">Gesamtaufwand ${esc(nf.format(totH))} h. Für den Rest bis ${esc(end.toLocaleDateString('de-DE'))} wären das im Schnitt ${esc(nf.format(need))} h pro Woche. Deine Lernzeit entspricht rechnerisch ${esc(nf.format(istH/p.hpe))} ECTS.</p>
+  </div></div>`;
+}
 function renderStats(){
   const all=sessList(),l=inRange(all,S.range);
   document.querySelectorAll('#s-range button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===S.range)));
   const rl={all:'insgesamt',30:'in 30 Tagen',7:'in 7 Tagen'}[S.range];
   $('#s-title').textContent=l.length?`${hrs(sum(l))} ${rl} gelernt, Ø Verständnis ${fa(avg(l,'understanding'))}`:'Noch keine Daten in diesem Zeitraum';
+  renderProg();
   const ga=gradeAvg();
   $('#s-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+(ga?tile(ga.w?'Ø Note (nach ECTS)':'Ø Note',n1.format(ga.v)):'')+tile('Einheiten',String(l.length))+tile('Ø Dauer',l.length?dur(sum(l)/l.length):'–')+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'');
   const m0=monday(new Date()),wks=[];
@@ -668,6 +706,9 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 /* ---------- Einstellungen ---------- */
 function renderSettings(){
+  const p=prog(),ae=document.activeElement;
+  $('#p-on').checked=!!p.on;$('#p-box').hidden=!p.on;
+  for(const [id,k] of [['p-start','start'],['p-years','years'],['p-ects','ects'],['p-hpe','hpe']])if(ae!==$('#'+id))$('#'+id).value=p[k];
   const a=document.activeElement;
   if(a!==$('#e-goal'))$('#e-goal').value=S.set.goal??'';
   $('#e-focus').checked=S.set.focus!==false;
@@ -676,6 +717,8 @@ function renderSettings(){
   $('#e-store').textContent=db?'Deine Einträge werden in deinem Claude-Konto gespeichert und sind nur für dich sichtbar, auf allen deinen Geräten.':'Deine Einträge werden nur auf diesem Gerät gespeichert. Löschst du die App vom Home-Bildschirm, sind sie weg, also sichere sie ab und zu.';
 }
 $('#e-goal').addEventListener('change',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if((v>0?v:null)===S.set.goal)return;put.set({...S.set,goal:v>0?v:null});toast(v>0?'Wochenziel gesichert':'Wochenziel entfernt')});
+$('#p-on').addEventListener('change',e=>put.set({...S.set,prog:{...prog(),on:e.target.checked}}));
+for(const [id,k] of [['p-start','start'],['p-years','years'],['p-ects','ects'],['p-hpe','hpe']])$('#'+id).addEventListener('change',e=>{const raw=e.target.value;const v=k==='start'?raw:parseFloat(String(raw).replace(',','.'));if(k==='start'?!/^\d{4}-\d\d-\d\d$/.test(v):!(v>0)){toast('Bitte einen gültigen Wert eingeben');e.target.value=prog()[k];return}put.set({...S.set,prog:{...prog(),[k]:v}})});
 $('#e-focus').addEventListener('change',e=>put.set({...S.set,focus:e.target.checked}));
 $('#e-methods').addEventListener('change',e=>{const l=[...new Set(e.target.value.split(/\n/).map(x=>x.trim()).filter(Boolean))];put.set({...S.set,methods:l.length?l:null});toast('Lernmethoden gesichert')});
 $('#e-mreset').addEventListener('click',()=>{const old=S.set.methods;put.set({...S.set,methods:null});$('#e-methods').value=METHODS.join('\n');toast('Standard-Methoden wiederhergestellt',()=>put.set({...S.set,methods:old}))});
