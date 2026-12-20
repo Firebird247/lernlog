@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Lernlog</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lernlog">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--fill:light-dark(#7676801f,#7676803d);--ink:light-dark(#000,#fff);--sec:light-dark(#3c3c4399,#ebebf599);--sep:light-dark(#3c3c434a,#5458588c);--tint:light-dark(#4c9d2f,#6abf45);--green:light-dark(#34c759,#30d158);--orange:light-dark(#ff9500,#ff9f0a);--red:light-dark(#ff3b30,#ff453a);--blue:light-dark(#007aff,#0a84ff);--bar:light-dark(#f9f9f9c7,#1d1d1dc7);--ease:cubic-bezier(.32,.72,0,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.screen{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.screen[hidden]{display:none}
+.lt{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.1;margin:6px 0 2px}
+.sub{color:var(--sec);font-size:15px;margin:0 0 18px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 4px 8px}
+.sh h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}
+.sh a,.linkbtn{color:var(--tint);text-decoration:none;font-size:16px;background:none;border:0;padding:10px 4px;min-height:44px}
+.group{background:var(--card);border-radius:12px;overflow:hidden}
+.cell{display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 16px;position:relative;width:100%;background:none;border:0;text-align:start}
+.cell+.cell::before{content:"";position:absolute;top:0;inset-inline:16px 0;border-top:.5px solid var(--sep)}
+.cell.ind+.cell.ind::before,.cell.trow::before{inset-inline-start:52px}
+.cell>span:first-child{flex:none}
+.cell select,.cell input:not(.ttext):not(.tadd):not(.switch),.cell textarea{flex:1;border:0;background:none;text-align:end;color:var(--sec);font-size:17px;min-height:30px;outline-offset:0}
+.cell select{appearance:none;-webkit-appearance:none;text-align-last:end;padding-inline-end:16px;background:linear-gradient(45deg,transparent 50%,var(--sec) 50%) right 4px top 55%/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,var(--sec) 50%) right 0 top 55%/6px 6px no-repeat}
+.cell textarea{text-align:start;color:var(--ink);min-height:84px;resize:vertical;padding:4px 0}
+.cell.col{flex-direction:column;align-items:stretch;gap:8px;padding-block:12px}
+.foot{color:var(--sec);font-size:13px;margin:6px 16px 0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.chev{margin-inline-start:auto;color:var(--sec);opacity:.6;flex:none}
+.st{display:grid;flex:1}.st b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st small{color:var(--sec);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pills{display:flex;gap:4px;flex:none}
+.sc{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 5px;border-radius:7px;font-size:14px;font-weight:600;background:var(--fill);font-variant-numeric:tabular-nums}
+.sc small{font-size:10px;font-weight:600;opacity:.7;margin-inline-end:1px}
+.sc.s1,.sc.s2{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}.sc.s4,.sc.s5{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue)}
+.empty{padding:22px 16px;text-align:center;color:var(--sec);font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border-radius:12px;padding:12px 14px}
+.tile small{color:var(--sec);font-size:13px;display:block}
+.tile b{display:block;font-size:28px;font-weight:700;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile.hl b{color:var(--tint)}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 20px;border-radius:12px;border:0;background:var(--tint);color:#fff;font-weight:600;text-decoration:none}
+.press{transition:transform .1s ease-out,opacity .1s}.press:active{transform:scale(.97);opacity:.8}
+</style>
+
+<!-- ============ LERNEN ============ -->
+<style>
+.timer{background:var(--card);border-radius:20px;padding:6px 0 20px}
+.clock{font-size:clamp(64px,19vw,104px);font-weight:200;letter-spacing:-.03em;text-align:center;font-variant-numeric:tabular-nums;line-height:1;margin:22px 0 6px}
+.clock.run{color:var(--ink)}.clock.idle{color:var(--sec)}
+.tstat{text-align:center;color:var(--sec);font-size:15px;min-height:20px}
+.tbtns{display:flex;justify-content:space-between;padding:20px 24px 4px;max-width:420px;margin:0 auto}
+.circle{width:84px;height:84px;border-radius:50%;border:0;font-size:17px;font-weight:500;display:grid;place-items:center;box-shadow:0 0 0 3px var(--card),0 0 0 5px currentColor;transition:transform .1s ease-out,filter .1s}
+.circle:active{transform:scale(.95);filter:brightness(1.15)}
+.circle span{color:#fff}
+.c-go{background:color-mix(in srgb,var(--tint) 22%,var(--card));color:color-mix(in srgb,var(--tint) 22%,var(--card))}.c-go span{color:var(--tint)}
+.c-pause{background:color-mix(in srgb,var(--orange) 22%,var(--card));color:color-mix(in srgb,var(--orange) 22%,var(--card))}.c-pause span{color:var(--orange)}
+.c-done{background:var(--fill);color:var(--fill)}.c-done span{color:var(--ink)}
+.circle:disabled{background:var(--fill);color:var(--fill);cursor:default}.circle:disabled span{color:var(--sec)}
+.tmod{margin:0 16px;width:auto;border-radius:10px;background:var(--fill)}
+.tmod.cell::before{display:none}
+.tlinks{display:flex;justify-content:center;gap:4px 24px;flex-wrap:wrap;margin-top:6px}
+#t-reset{color:var(--red)}
+</style>
+<section class="screen" id="v-lernen">
+  <h1 class="lt">Lernen</h1>
+  <p class="sub" id="l-date"></p>
+  <div class="timer">
+    <label class="cell tmod" style="margin-top:10px"><span>Modul</span><select id="t-mod" aria-label="Modul für die Stoppuhr"></select></label>
+    <div class="clock idle" id="clock">00:00,0</div>
+    <div class="tstat" id="tstat">Wähle ein Modul und starte die Stoppuhr</div>
+    <div class="tbtns">
+      <button class="circle c-done" id="t-stop" type="button" disabled><span>Fertig</span></button>
+      <button class="circle c-go" id="t-start" type="button"><span>Start</span></button>
+    </div>
+    <div class="tlinks"><button class="linkbtn" id="t-reset" type="button" hidden>Zurücksetzen</button><button class="linkbtn" id="t-manual" type="button">Ohne Stoppuhr eintragen</button></div>
+  </div>
+  <div id="l-next"></div>
+  <div class="sh"><h2>Diese Woche</h2></div>
+  <div class="tiles" id="l-kpis"></div>
+  <div class="sh"><h2>Zuletzt</h2><a href="#statistik">Alle</a></div>
+  <div class="group" id="l-recent"></div>
+  <div id="l-unrated"></div>
+</section>
+
+<!-- ============ MODULE ============ -->
+<style>
+.navbar{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:-4px}
+.navbtn{color:var(--tint);background:none;border:0;font-size:17px;min-height:44px;padding:0 4px;display:inline-flex;align-items:center;gap:2px;text-decoration:none}
+.navbtn.plus{font-size:30px;font-weight:300;width:44px;justify-content:center}
+.exam-soon{color:var(--tint)!important;font-weight:500}
+</style>
+<section class="screen" id="v-module" hidden>
+  <div class="navbar"><span></span><button class="navbtn plus" id="m-new" type="button" aria-label="Modul hinzufügen">+</button></div>
+  <h1 class="lt">Module</h1>
+  <p class="sub" id="m-sub"></p>
+  <div class="group" id="m-list"></div>
+  <p class="foot">Tippe auf ein Modul, um „Als Nächstes“ und die Lerneinheiten zu sehen.</p>
+</section>
+
+<!-- ============ MODUL-DETAIL ============ -->
+<style>
+.next{width:100%;min-height:110px;border:0;background:var(--card);border-radius:12px;padding:12px 16px;font-size:17px;line-height:1.4;resize:vertical;display:block}
+.next::placeholder{color:var(--sec)}
+.saved{color:var(--sec);font-size:13px;margin:6px 16px 0;min-height:18px}
+.danger{color:var(--red);justify-content:center;font-weight:500}
+</style>
+<section class="screen" id="v-modul" hidden>
+  <div class="navbar"><a class="navbtn" href="#module"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>&nbsp;Module</a><button class="navbtn" id="d-edit" type="button">Bearbeiten</button></div>
+  <h1 class="lt" id="d-title"></h1>
+  <p class="sub" id="d-sub"></p>
+  <div class="tiles" id="d-kpis"></div>
+  <div class="sh"><h2>Als Nächstes</h2></div>
+  <textarea class="next" id="d-next" aria-label="Als Nächstes in diesem Modul" placeholder="Was steht noch an? z. B. Aufgabe 3.4 rechnen, Buch S. 112–130 lesen"></textarea>
+  <p class="saved" id="d-saved" aria-live="polite"></p>
+  <div class="sh"><h2>Lerneinheiten</h2><button class="linkbtn" id="d-add" type="button">Eintragen</button></div>
+  <div class="group" id="d-list"></div>
+  <div class="group" style="margin-top:30px"><button class="cell danger press" id="d-del" type="button">Modul löschen</button></div>
+</section>
+
+<!-- ============ STATISTIK ============ -->
+<style>
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{min-height:32px;border:0;background:none;border-radius:7px;font-size:14px;font-weight:500;transition:background .2s var(--ease)}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 3px 8px #0000001f,0 3px 1px #0000000a;font-weight:600}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:#636366}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{background:#636366}}
+.card{background:var(--card);border-radius:12px;padding:14px 16px}
+.card h3{font-size:15px;font-weight:600;margin:0}.card .foot{margin:2px 0 0}
+.weeks{display:flex;align-items:flex-end;gap:5px;height:170px;padding-top:22px}
+.wk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:var(--sec)}
+.wk i{display:block;width:100%;max-width:28px;background:var(--blue);border-radius:5px;min-height:3px;opacity:.85}
+.wk.cur i{background:var(--tint);opacity:1}.wk b{color:var(--ink);font-size:11px;font-weight:600}
+.hbar{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.hbar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .tr{height:10px;background:var(--fill);border-radius:5px;overflow:hidden}.hbar .tr i{display:block;height:100%;border-radius:5px}
+.hbar em{font-style:normal;color:var(--sec);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stack2{display:grid;gap:10px}
+.mood{display:grid;grid-template-columns:5.6em repeat(8,minmax(0,1fr));gap:3px;align-items:center;font-size:12px;color:var(--sec)}
+.mood b{display:grid;place-items:center;height:26px;border-radius:6px;font-size:11px;font-weight:600;color:var(--ink);background:var(--fill);font-variant-numeric:tabular-nums}
+.mood .q1,.mood .q2{background:color-mix(in srgb,var(--red) 28%,transparent)}.mood .q3{background:color-mix(in srgb,var(--orange) 26%,transparent)}.mood .q4,.mood .q5{background:color-mix(in srgb,var(--tint) 32%,transparent)}
+.mood span{text-align:center;font-size:10px}
+.avgs{display:flex;gap:4px;flex:none;font-size:13px;color:var(--sec);font-variant-numeric:tabular-nums}
+.avgs span{background:var(--fill);border-radius:6px;padding:3px 6px}
+#imp-text{width:100%;min-height:110px;border:0;background:var(--fill);border-radius:10px;padding:10px 12px;font-size:16px}
+</style>
+<section class="screen" id="v-statistik" hidden>
+  <h1 class="lt">Statistik</h1>
+  <p class="sub" id="s-title"></p>
+  <div class="seg" id="s-range" role="group" aria-label="Zeitraum"><button type="button" data-r="all" aria-pressed="true">Alles</button><button type="button" data-r="30" aria-pressed="false">30 Tage</button><button type="button" data-r="7" aria-pressed="false">7 Tage</button></div>
+  <div class="tiles" id="s-kpis" style="margin-top:14px"></div>
+  <div class="stack2" style="margin-top:10px">
+    <div class="card"><h3>Stunden pro Woche</h3><p class="foot">Letzte 12 Wochen, die aktuelle in Grün</p><div class="weeks" id="s-weeks"></div></div>
+    <div class="card"><h3>Zeit pro Modul</h3><div id="s-modbars" style="margin-top:6px"></div></div>
+    <div class="card"><h3>Verständnis und Belastung pro Woche</h3><p class="foot">Letzte 8 Wochen, Durchschnitt von 1 schlecht bis 5 gut</p><div id="s-mood" style="margin-top:10px"></div></div>
+    <div class="card"><h3>Lernmethoden</h3><p class="foot">Zeit je Methode und Ø Verständnis dabei</p><div id="s-methods" style="margin-top:6px"></div></div>
+  </div>
+  <div class="sh"><h2>Durchschnitt pro Modul</h2></div>
+  <div class="group" id="s-modrows"></div>
+  <p class="foot">V Verständnis · B Belastung · K Konzentration, jeweils 1 schlecht bis 5 gut</p>
+  <div class="sh"><h2>Alle Lerneinheiten</h2></div>
+  <div class="group" id="s-all"></div>
+
+</section>
+
+
+<!-- ============ EINSTELLUNGEN ============ -->
+<style>
+.switch{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;flex:none;margin-inline-start:auto;cursor:pointer;transition:background .25s var(--ease)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #00000026,0 1px 1px #00000029;transition:transform .3s var(--ease)}
+.switch:checked{background:var(--tint)}.switch:checked::after{transform:translateX(20px)}
+.unit{color:var(--sec);flex:none}
+</style>
+<section class="screen" id="v-einstellungen" hidden>
+  <h1 class="lt">Einstellungen</h1>
+  <p class="sub" id="e-sub"></p>
+  <div class="sh"><h2>Ziele</h2></div>
+  <div class="group">
+    <label class="cell"><span>Wochenziel</span><input type="number" id="e-goal" min="0" step="0.5" inputmode="decimal" placeholder="kein Ziel"><span class="unit">Std.</span></label>
+  </div>
+  <p class="foot">Wird auf „Lernen“ als Fortschritt der aktuellen Woche angezeigt.</p>
+  <div class="sh"><h2>Bewertung</h2></div>
+  <div class="group">
+    <label class="cell"><span>Konzentration abfragen</span><input type="checkbox" class="switch" id="e-focus" role="switch"></label>
+  </div>
+  <p class="foot">Verständnis und Belastung werden immer abgefragt, jeweils von 1 (schlecht) bis 5 (gut).</p>
+  <div class="sh"><h2>Lernmethoden</h2><button class="linkbtn" id="e-mreset" type="button">Standard</button></div>
+  <textarea class="next" id="e-methods" aria-label="Lernmethoden, eine pro Zeile"></textarea>
+  <p class="foot">Eine Methode pro Zeile. Erscheint als Auswahl beim Eintragen und in der Statistik.</p>
+  <div class="sh"><h2>Daten</h2></div>
+  <div class="group">
+    <button class="cell press" id="csv-copy" type="button" style="color:var(--tint)">Alle Einträge als CSV kopieren</button>
+    <details class="cell col"><summary style="cursor:pointer;color:var(--tint);min-height:30px;display:flex;align-items:center">Bestehende Liste importieren</summary>
+      <p class="foot" style="margin:0">Eine Lerneinheit pro Zeile, getrennt durch Semikolon oder Tabulator (direkt aus Excel kopiert geht auch). Spalten: <b>Datum; Start; Modul; Minuten; Thema; Methode; Verständnis; Belastung; Konzentration; Notiz</b>. Datum als 14.11.2026, Minuten als 90 oder 1:30. Unbekannte Module werden angelegt, als Modul geht auch „Kürzel – Name“, z. B. „MA1 – Mathematik 1“.</p>
+      <textarea id="imp-text" placeholder="14.11.2026;19:30;Mathe 1;90;Integralrechnung;Übungsaufgaben;3;2;4;"></textarea>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><label class="pbtn press" style="background:var(--fill);color:var(--tint);cursor:pointer">Datei auswählen<input type="file" id="imp-file" accept=".csv,.txt,text/csv,text/plain" hidden></label><button class="pbtn press" id="imp-go" type="button" style="flex:1">Importieren</button></div>
+    </details>
+  </div>
+  <p class="foot" id="data-msg" role="status"></p>
+  <div class="sh"><h2>Datensicherung</h2></div>
+  <div class="group">
+    <button class="cell press" id="b-save" type="button" style="color:var(--tint)">Sicherung erstellen</button>
+    <label class="cell press" style="color:var(--tint);cursor:pointer">Aus Sicherung wiederherstellen<input type="file" id="b-load" accept=".json,application/json" hidden></label>
+  </div>
+  <p class="foot" id="b-info">Die Daten liegen nur auf diesem iPhone. Sichere sie ab und zu, z. B. in iCloud Drive.</p>
+  <div class="group" style="margin-top:22px"><button class="cell danger press" id="e-wipe" type="button">Alle Daten löschen</button></div>
+  <p class="foot" id="e-store" style="margin-bottom:24px"></p>
+</section>
+
+<!-- ============ TAB BAR ============ -->
+<style>
+.tabbar{position:fixed;inset-inline:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:0;padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--bar);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-top:.5px solid var(--sep)}
+.tabbar a{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--sec);text-decoration:none;font-size:11px;font-weight:500;min-height:48px;justify-content:center;letter-spacing:0}
+.tabbar a[aria-current=page]{color:var(--tint)}
+.tabbar svg{width:28px;height:26px}
+#status{position:fixed;top:calc(env(safe-area-inset-top) + 8px);inset-inline:0;margin:0 auto;width:max-content;max-width:calc(100vw - 32px);background:var(--card);color:var(--sec);font-size:13px;padding:6px 12px;border-radius:99px;box-shadow:0 4px 20px #0002;z-index:6}
+#status:empty{display:none}
+@media(prefers-reduced-transparency:reduce){.tabbar{background:var(--card);backdrop-filter:none}}
+</style>
+<nav class="tabbar" aria-label="Bereiche">
+  <a href="#lernen"><svg viewBox="0 0 28 26" aria-hidden="true"><circle cx="14" cy="15" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 15V10M11 3h6M21 7l1.5-1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Lernen</a>
+  <a href="#module"><svg viewBox="0 0 28 26" aria-hidden="true"><rect x="4" y="4" width="6" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="12" y="4" width="6" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 6 4 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Module</a>
+  <a href="#statistik"><svg viewBox="0 0 28 26" aria-hidden="true"><path d="M6 22V14M12 22V6M18 22v-9M24 22V9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Statistik</a>
+  <a href="#einstellungen"><svg viewBox="0 0 28 26" aria-hidden="true"><circle cx="14" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 3.5v3M14 19.5v3M4.5 13h3M20.5 13h3M7.3 6.3l2.1 2.1M18.6 17.6l2.1 2.1M7.3 19.7l2.1-2.1M18.6 8.4l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Einstellungen</a>
+</nav>
+<div id="status" role="status"></div>
+
+<!-- ============ SHEETS ============ -->
+<style>
+dialog.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:680px;max-height:calc(100dvh - env(safe-area-inset-top) - 20px);border-radius:14px 14px 0 0;background:var(--bg);color:var(--ink);transform:translateY(100%);transition:transform .5s var(--ease);overflow:hidden}
+dialog.sheet[open]{display:flex;flex-direction:column}
+dialog.sheet.in{transform:none}
+dialog::backdrop{background:#0006}
+.sheet form{display:flex;flex-direction:column;min-height:0;flex:1}
+.shead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 8px 4px;touch-action:none;cursor:grab;position:relative}
+.shead::before{content:"";position:absolute;top:5px;left:50%;width:36px;height:5px;border-radius:3px;background:var(--sep);transform:translateX(-50%)}
+.shead h2{font-size:17px;font-weight:600;margin:12px 0 0;text-align:center}
+.shead .navbtn{margin-top:10px}.shead .navbtn:last-child{justify-self:end;font-weight:600}
+.sbody{overflow:auto;flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;padding:12px 16px calc(28px + env(safe-area-inset-bottom));display:grid;gap:22px;overscroll-behavior:contain}
+.sec-t{font-size:13px;color:var(--sec);margin:0 16px 6px}
+.rlab{display:flex;justify-content:space-between;font-size:13px;color:var(--sec);padding:0 2px}
+.err{color:var(--red);font-size:15px;margin:0 4px}.err:empty{display:none}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px}
+.swatches button{width:36px;height:36px;border-radius:50%;border:0;box-shadow:0 0 0 3px var(--card)}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+dialog.alert{border:0;padding:0;width:min(290px,calc(100vw - 48px));border-radius:14px;background:var(--card);color:var(--ink);text-align:center}
+.alert h2{font-size:17px;font-weight:600;margin:20px 16px 4px}.alert p{font-size:13px;margin:0 16px 18px;line-height:1.35}
+.alert .row{display:grid;grid-template-columns:1fr 1fr;border-top:.5px solid var(--sep)}
+.alert .row button{min-height:44px;border:0;background:none;color:var(--blue);font-size:17px}
+.alert .row button+button{border-inline-start:.5px solid var(--sep);color:var(--red);font-weight:600}
+#toast{position:fixed;inset-inline:0;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;z-index:20}
+#toast div{pointer-events:auto;background:var(--card);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 30px #0003;font-size:15px;max-width:calc(100vw - 24px);animation:pop .35s var(--ease)}
+#toast button{background:none;border:0;color:var(--tint);font-weight:600;min-height:40px;padding:0 10px}
+@keyframes pop{from{transform:translateY(12px) scale(.96);opacity:0}}
+</style>
+
+<dialog class="sheet" id="sessDlg" aria-labelledby="s-dlgtitle">
+  <form id="sessForm">
+    <div class="shead" data-drag><button class="navbtn" type="button" data-close>Abbrechen</button><h2 id="s-dlgtitle">Lerneinheit</h2><button class="navbtn" type="submit">Sichern</button></div>
+    <div class="sbody">
+      <input type="hidden" id="s-id"><input type="hidden" id="s-from"><input type="hidden" id="s-created">
+      <div class="group">
+        <label class="cell"><span>Modul</span><select id="s-mod"></select></label>
+        <label class="cell"><span>Datum</span><input type="date" id="s-date" max=""></label>
+        <label class="cell"><span>Beginn</span><input type="time" id="s-start"></label>
+        <label class="cell"><span>Dauer (Min.)</span><input type="number" id="s-min" min="1" step="1" inputmode="numeric" placeholder="0"></label>
+      </div>
+      <div><p class="sec-t">Inhalt</p><div class="group">
+        <label class="cell"><span>Thema</span><input id="s-topic" placeholder="z. B. Kap. 3 Kostenrechnung"></label>
+        <label class="cell"><span>Methode</span><select id="s-method"></select></label>
+        <label class="cell col"><span style="color:var(--sec);font-size:15px">Was hast du gelernt?</span><textarea id="s-note" placeholder="Notizen, Erkenntnisse, was unklar blieb …"></textarea></label>
+      </div></div>
+      <div id="s-rates" style="display:grid;gap:18px"></div>
+      <div id="s-nextwrap"><p class="sec-t">Als Nächstes in diesem Modul</p><textarea class="next" id="s-next" placeholder="Wo machst du weiter? Was ist noch offen?"></textarea><p class="foot">Gilt für das ganze Modul und wird beim Sichern übernommen.</p></div>
+      <p class="foot" id="s-hint" style="margin:-10px 16px 0" hidden></p>
+      <p class="err" id="s-err" role="alert"></p>
+      <div class="group" id="s-delwrap"><button class="cell danger press" type="button" id="s-del">Lerneinheit löschen</button></div>
+      <div class="group" id="s-discwrap"><button class="cell danger press" type="button" id="s-discard">Stoppuhr verwerfen</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="modDlg" aria-labelledby="m-dlgtitle">
+  <form id="modForm">
+    <div class="shead" data-drag><button class="navbtn" type="button" data-close>Abbrechen</button><h2 id="m-dlgtitle">Neues Modul</h2><button class="navbtn" type="submit">Sichern</button></div>
+    <div class="sbody">
+      <input type="hidden" id="m-id">
+      <div class="group">
+        <label class="cell"><span>Name</span><input id="m-name" placeholder="Technische Mechanik"></label>
+        <label class="cell"><span>Kürzel</span><input id="m-short" placeholder="TM1" autocapitalize="characters"></label>
+      </div>
+      <div class="group">
+        <label class="cell"><span>ECTS</span><input type="number" id="m-ects" min="0" step="0.5" inputmode="decimal" placeholder="–"></label>
+        <label class="cell"><span>Prüfung</span><input type="date" id="m-exam"></label>
+      </div>
+      <div><p class="sec-t">Farbe</p><div class="group"><div class="swatches" id="m-colors"></div></div></div>
+      <p class="err" id="m-err" role="alert"></p>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="alert" id="askDlg">
+  <h2 id="ask-title"></h2><p id="ask-text"></p>
+  <div class="row"><button type="button" data-close>Abbrechen</button><button type="button" id="ask-ok">Löschen</button></div>
+</dialog>
+
+<div id="toast" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const today=()=>dstr(new Date());
+const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
+const n1=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+const hrs=min=>nf.format(min/60)+' h';
+const dur=min=>{min=Math.round(min);return min<60?min+' Min.':Math.floor(min/60)+' h'+(min%60?' '+(min%60)+' Min.':'')};
+const fa=v=>v==null?'–':n1.format(v);
+const fdate=s=>{const d=pdate(s),t=today();if(s===t)return'Heute';const y=new Date();y.setDate(y.getDate()-1);if(s===dstr(y))return'Gestern';return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const dayDiff=(a,b)=>Math.round((pdate(b)-pdate(a))/864e5);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLORS=['#4c9d2f','#007aff','#ff2d55','#ff9500','#af52de','#5ac8fa','#ff3b30','#8e8e93'];
+const METHODS=['Skript / Vorlesung nacharbeiten','Übungsaufgaben','Altklausuren','Karteikarten','Zusammenfassung schreiben','Video / Online-Vorlesung','Lerngruppe','Präsenzveranstaltung','Sonstiges'];
+const RATES=[
+  {k:'understanding',label:'Verständnis',lo:'kaum verstanden',hi:'sitzt',req:true},
+  {k:'load',label:'Belastung',lo:'sehr belastend',hi:'entspannt',req:true},
+  {k:'focus',label:'Konzentration',lo:'abgelenkt',hi:'voll fokussiert',req:false}];
+const DEF_T={run:false,t0:null,acc:0,start:null,mod:''};
+
+const DEF_SET={goal:null,focus:true,methods:null};
+const S={mods:new Map(),sess:new Map(),timer:{...DEF_T},set:{...DEF_SET},ready:false,range:'all',pending:null};
+const focusOn=()=>S.set.focus!==false;
+const M=()=>S.set.methods&&S.set.methods.length?S.set.methods:METHODS;
+let db=null,base='',quiet=false;
+const LS='lernlog-v1';
+
+const setStatus=t=>{$('#status').textContent=t};
+const fail=e=>toast('Speichern hat nicht geklappt: '+(e?.message||e));
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({mods:[...S.mods.values()],sess:[...S.sess.values()],timer:S.timer,set:S.set}))}catch(e){}}
+const put={
+  mod(m){S.mods.set(m.id,m);if(!quiet)render();if(db)db.doc(base+'modules/'+m.id).set(m).catch(fail);else lsSave()},
+  delMod(id){S.mods.delete(id);if(!quiet)render();if(db)db.doc(base+'modules/'+id).delete().catch(fail);else lsSave()},
+  sess(s){S.sess.set(s.id,s);if(!quiet)render();if(db)db.doc(base+'sessions/'+s.id).set(s).catch(fail);else lsSave()},
+  delSess(id){S.sess.delete(id);if(!quiet)render();if(db)db.doc(base+'sessions/'+id).delete().catch(fail);else lsSave()},
+  set(x){S.set={...DEF_SET,...x};render();fillMethods();if(db)db.doc(base+'meta/settings').set(S.set).catch(fail);else lsSave()},
+  timer(t){S.timer={...DEF_T,...t};renderTimer();renderNext();if(db)db.doc(base+'meta/timer').set(S.timer).catch(fail);else lsSave()}
+};
+
+let toastT;
+function toast(text,undo){
+  const el=$('#toast');clearTimeout(toastT);
+  el.innerHTML='<div><span></span>'+(undo?'<button type="button">Widerrufen</button>':'')+'</div>';
+  el.querySelector('span').textContent=text;
+  if(undo)el.querySelector('button').onclick=()=>{undo();el.innerHTML=''};
+  toastT=setTimeout(()=>{el.innerHTML=''},undo?6000:2600);
+}
+
+/* ---------- data helpers ---------- */
+const mods=()=>[...S.mods.values()].sort((a,b)=>(a.short||a.name||'').localeCompare(b.short||b.name||'','de'));
+const sessList=()=>[...S.sess.values()].sort((a,b)=>(b.date+(b.start||'')).localeCompare(a.date+(a.start||''))||(b.createdAt||0)-(a.createdAt||0));
+const avg=(list,k)=>{const v=list.map(s=>s[k]).filter(x=>typeof x==='number');return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+const sum=list=>list.reduce((a,s)=>a+(+s.minutes||0),0);
+const modOf=id=>S.mods.get(id)||{name:'Unbekanntes Modul',color:'#8e8e93'};
+const label=m=>m.short||m.name;
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+function inRange(list,r){if(r==='all')return list;const from=new Date();from.setDate(from.getDate()-(+r-1));const f=dstr(from);return list.filter(s=>s.date>=f)}
+function streak(list){const days=new Set(list.map(s=>s.date));const d=new Date();if(!days.has(dstr(d)))d.setDate(d.getDate()-1);let n=0;while(days.has(dstr(d))){n++;d.setDate(d.getDate()-1)}return n}
+function examInfo(m){if(!m.exam)return null;const d=dayDiff(today(),m.exam);return{d,text:d<0?'Prüfung vorbei':d===0?'Prüfung heute':'Prüfung in '+d+(d===1?' Tag':' Tagen'),soon:d>=0&&d<=21}}
+
+/* ---------- render pieces ---------- */
+const tile=(l,v,hl)=>`<div class="tile${hl?' hl':''}"><small>${esc(l)}</small><b>${esc(v)}</b></div>`;
+const sc=(v,l)=>typeof v==='number'?`<span class="sc s${v}" title="${l} ${v}"><small>${l}</small>${v}</span>`:'';
+const chev='<svg class="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="m1 1 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function sessRows(list,showMod,emptyText){
+  if(!list.length)return `<div class="empty">${emptyText||'Noch keine Lerneinheiten.'}</div>`;
+  return list.map(s=>{const m=modOf(s.moduleId);const bits=[showMod?label(m):'',fdate(s.date)+(s.start?', '+s.start:''),dur(+s.minutes||0),s.method].filter(Boolean);
+    return `<button class="cell ind press" type="button" data-edit="${esc(s.id)}"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(s.topic||m.name)}</b><small>${esc(bits.join(' · '))}</small></span><span class="pills">${sc(s.understanding,'V')}${sc(s.load,'B')}${sc(s.focus,'K')}</span></button>`}).join('');
+}
+
+/* ---------- Als Nächstes (freier Text pro Modul) ---------- */
+const nextTimers=new Map();
+function saveNext(id,val,msgEl){const m=S.mods.get(id);if(!m||(m.next||'')===val)return;put.mod({...m,next:val});if(msgEl){msgEl.textContent='Gesichert';setTimeout(()=>{if(msgEl.textContent==='Gesichert')msgEl.textContent=''},1500)}}
+function mountNext(ta,id,msgEl){
+  ta.dataset.mod=id;
+  if(document.activeElement!==ta)ta.value=S.mods.get(id)?.next||'';
+  if(ta.dataset.bound)return;ta.dataset.bound='1';
+  ta.addEventListener('input',()=>{clearTimeout(nextTimers.get(ta));nextTimers.set(ta,setTimeout(()=>saveNext(ta.dataset.mod,ta.value,msgEl),700))});
+  ta.addEventListener('blur',()=>{clearTimeout(nextTimers.get(ta));saveNext(ta.dataset.mod,ta.value,msgEl)});
+}
+const unrated=()=>sessList().reverse().filter(s=>s.understanding==null||s.load==null);
+let rateQueue=false;
+const firstLine=s=>(s||'').split(/\n/).map(x=>x.trim()).find(Boolean)||'';
+
+/* ---------- views ---------- */
+function view(){const h=location.hash.slice(1);if(h.startsWith('modul-'))return'modul';return['lernen','module','statistik','einstellungen'].includes(h)?h:'lernen'}
+function render(){
+  const v=view();
+  for(const id of['lernen','module','modul','statistik','einstellungen'])$('#v-'+id).hidden=id!==v;
+  const tab=v==='modul'?'module':v;
+  document.querySelectorAll('.tabbar a').forEach(a=>{if(a.getAttribute('href')==='#'+tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  fillModSelects();renderTimer();
+  if(!S.ready)return;
+  if(v==='lernen')renderLernen();else if(v==='module')renderModules();else if(v==='modul')renderDetail();else if(v==='einstellungen')renderSettings();else renderStats();
+}
+function renderNext(){
+  const box=$('#l-next'),m=S.mods.get(S.timer.mod||$('#t-mod').value);
+  if(!S.ready||!m){box.innerHTML='';return}
+  let ta=box.querySelector('textarea');
+  if(!ta||ta.dataset.mod!==m.id){box.innerHTML=`<div class="sh"><h2>Als Nächstes</h2><a href="#modul-${esc(m.id)}">${esc(label(m))}</a></div><textarea class="next" aria-label="Als Nächstes in diesem Modul" placeholder="Wo machst du in ${esc(label(m))} weiter? Was ist noch offen?"></textarea><p class="saved" aria-live="polite"></p>`;ta=box.querySelector('textarea')}
+  mountNext(ta,m.id,box.querySelector('.saved'));
+}
+function renderLernen(){
+  const all=sessList(),wk=dstr(monday(new Date()));
+  const week=all.filter(s=>s.date>=wk),td=all.filter(s=>s.date===today()),l7=inRange(all,'7');
+  $('#l-date').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  $('#l-kpis').innerHTML=tile('Heute',hrs(sum(td)),true)+(S.set.goal?`<div class="tile"><small>Woche · Ziel ${esc(nf.format(S.set.goal))} h</small><b>${esc(hrs(sum(week)))}</b><div style="height:6px;background:var(--fill);border-radius:3px;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,sum(week)/60/S.set.goal*100).toFixed(1)}%;background:var(--tint);border-radius:3px"></i></div></div>`:tile('Diese Woche',hrs(sum(week))))+tile('Ø Verständnis 7 T.',fa(avg(l7,'understanding')))+tile('Ø Belastung 7 T.',fa(avg(l7,'load')))+tile('Lerntage in Folge',String(streak(all)));
+  $('#l-recent').innerHTML=S.mods.size?sessRows(all.slice(0,5),true,'Starte die Stoppuhr oder trage eine Lernzeit ein.'):'<div class="empty">Leg zuerst deine Module an.<br><br><a class="pbtn press" href="#module">Zu den Modulen</a></div>';
+  const un=unrated();
+  $('#l-unrated').innerHTML=un.length?`<div class="sh"><h2>Ohne Bewertung</h2></div><div class="group"><button class="cell press" type="button" id="l-rate"><span class="st"><b>${un.length} ${un.length===1?'Lerneinheit':'Lerneinheiten'} nachtragen</b><small>Verständnis und Belastung fehlen noch, älteste zuerst</small></span>${chev}</button></div>`:'';
+  renderNext();
+}
+function renderModules(){
+  const ms=mods(),all=sessList();
+  $('#m-sub').textContent=ms.length?ms.length+(ms.length===1?' Modul':' Module')+' · '+hrs(sum(all))+' gelernt':'Noch keine Module';
+  if(!ms.length){$('#m-list').innerHTML='<div class="empty">Tippe oben auf +, um dein erstes Modul mit Kürzel anzulegen.</div>';return}
+  $('#m-list').innerHTML=ms.map(m=>{const l=all.filter(s=>s.moduleId===m.id),nx=firstLine(m.next),ex=examInfo(m);
+    const bits=[m.short?m.name:'',hrs(sum(l)),nx?'Als Nächstes: '+nx:''].filter(Boolean);
+    return `<a class="cell ind press" href="#modul-${esc(m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(label(m))}</b><small>${esc(bits.join(' · '))}${ex&&ex.d>=0?` · <span class="${ex.soon?'exam-soon':''}">${esc(ex.text)}</span>`:''}</small></span>${chev}</a>`}).join('');
+}
+function renderDetail(){
+  const id=location.hash.slice(7),m=S.mods.get(id);
+  if(!m){$('#d-title').textContent='Modul nicht gefunden';$('#d-sub').textContent='';$('#d-kpis').innerHTML='';$('#d-list').innerHTML='';return}
+  $('#d-title').innerHTML=`<i class="dot" style="background:${esc(m.color)};width:16px;height:16px;vertical-align:.15em"></i> ${esc(label(m))}`;
+  const ex=examInfo(m);
+  $('#d-sub').innerHTML=esc([m.short?m.name:'',m.ects?nf.format(m.ects)+' ECTS':''].filter(Boolean).join(' · '))+(ex?`<br><span class="${ex.soon?'exam-soon':''}">${esc(ex.text)} (${esc(pdate(m.exam).toLocaleDateString('de-DE'))})</span>`:'');
+  const l=sessList().filter(s=>s.moduleId===id);
+  $('#d-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+tile('Einheiten',String(l.length))+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'')+(m.ects?tile('Stunden je ECTS',nf.format(sum(l)/60/m.ects)):'');
+  mountNext($('#d-next'),id,$('#d-saved'));
+  $('#d-list').innerHTML=sessRows(l,false,'Noch keine Lerneinheiten in diesem Modul.');
+}
+function renderStats(){
+  const all=sessList(),l=inRange(all,S.range);
+  document.querySelectorAll('#s-range button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===S.range)));
+  const rl={all:'insgesamt',30:'in 30 Tagen',7:'in 7 Tagen'}[S.range];
+  $('#s-title').textContent=l.length?`${hrs(sum(l))} ${rl} gelernt, Ø Verständnis ${fa(avg(l,'understanding'))}`:'Noch keine Daten in diesem Zeitraum';
+  $('#s-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+tile('Einheiten',String(l.length))+tile('Ø Dauer',l.length?dur(sum(l)/l.length):'–')+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'');
+  const m0=monday(new Date()),wks=[];
+  for(let i=11;i>=0;i--){const a=new Date(m0);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);wks.push({a:dstr(a),b:dstr(b),lab:a.getDate()+'.'+(a.getMonth()+1)+'.',cur:i===0})}
+  wks.forEach(w=>{const x=all.filter(s=>s.date>=w.a&&s.date<w.b);w.min=sum(x);w.u=avg(x,'understanding');w.l=avg(x,'load');w.f=avg(x,'focus')});
+  const w8=wks.slice(-8);const cellQ=v=>v==null?'<b>·</b>':`<b class="q${Math.round(v)}">${n1.format(v)}</b>`;
+  $('#s-mood').innerHTML='<div class="mood"><span></span>'+w8.map(w=>`<span>${w.lab}</span>`).join('')+'<span style="text-align:start">Verständnis</span>'+w8.map(w=>cellQ(w.u)).join('')+'<span style="text-align:start">Belastung</span>'+w8.map(w=>cellQ(w.l)).join('')+(focusOn()?'<span style="text-align:start">Konzentr.</span>'+w8.map(w=>cellQ(w.f)).join(''):'')+'</div>';
+  const mx=Math.max(60,...wks.map(w=>w.min));
+  $('#s-weeks').innerHTML=wks.map(w=>`<div class="wk${w.cur?' cur':''}" title="Woche ab ${w.lab}: ${hrs(w.min)}"><b>${w.min?nf.format(w.min/60):''}</b><i style="height:${(w.min/mx*100).toFixed(1)}%"></i><span>${w.lab}</span></div>`).join('');
+  const rows=mods().map(m=>{const x=l.filter(s=>s.moduleId===m.id);return{m,min:sum(x),n:x.length,u:avg(x,'understanding'),lo:avg(x,'load'),f:avg(x,'focus')}});
+  const mmx=Math.max(1,...rows.map(r=>r.min));
+  $('#s-modbars').innerHTML=rows.some(r=>r.min)?[...rows].filter(r=>r.min).sort((a,b)=>b.min-a.min).map(r=>`<div class="hbar"><span>${esc(label(r.m))}</span><span class="tr"><i style="width:${(r.min/mmx*100).toFixed(1)}%;background:${esc(r.m.color)}"></i></span><em>${hrs(r.min)}</em></div>`).join(''):'<p class="foot" style="margin:6px 0">Noch keine Einträge.</p>';
+  const byM=[...new Set([...M(),...l.map(s=>s.method).filter(Boolean)])].concat(['Ohne Angabe']).map(name=>{const x=l.filter(s=>(s.method||'Ohne Angabe')===name);return{name,min:sum(x),u:avg(x,'understanding')}}).filter(x=>x.min);
+  const mm=Math.max(1,...byM.map(x=>x.min));
+  $('#s-methods').innerHTML=byM.length?byM.sort((a,b)=>b.min-a.min).map(x=>`<div class="hbar"><span title="${esc(x.name)}">${esc(x.name)}</span><span class="tr"><i style="width:${(x.min/mm*100).toFixed(1)}%;background:var(--blue)"></i></span><em>${hrs(x.min)} · V ${fa(x.u)}</em></div>`).join(''):'<p class="foot" style="margin:6px 0">Noch keine Einträge.</p>';
+  $('#s-modrows').innerHTML=rows.length?rows.map(r=>`<a class="cell ind press" href="#modul-${esc(r.m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(r.m.color)}"></i><span class="st"><b>${esc(label(r.m))}</b><small>${esc(hrs(r.min)+' · '+r.n+(r.n===1?' Einheit':' Einheiten'))}</small></span><span class="avgs"><span>V ${fa(r.u)}</span><span>B ${fa(r.lo)}</span>${focusOn()?`<span>K ${fa(r.f)}</span>`:''}</span></a>`).join(''):'<div class="empty">Noch keine Module.</div>';
+  $('#s-all').innerHTML=sessRows(l,true);
+}
+
+/* ---------- module selects ---------- */
+let modSig='';
+function fillModSelects(){
+  const ms=mods(),sig=ms.map(m=>m.id+m.name+m.short).join('|');
+  if(sig===modSig)return;modSig=sig;
+  const opts=ms.map(m=>`<option value="${esc(m.id)}">${esc(m.short?m.short+' · '+m.name:m.name)}</option>`).join('');
+  for(const sel of[$('#t-mod'),$('#s-mod')]){const v=sel.value;sel.innerHTML=`<option value="">${ms.length?'Auswählen':'Kein Modul angelegt'}</option>`+opts;if(S.mods.has(v))sel.value=v}
+  if(S.mods.has(S.timer.mod))$('#t-mod').value=S.timer.mod;
+}
+
+/* ---------- stopwatch ---------- */
+const elapsed=()=>S.timer.acc+(S.timer.run&&S.timer.t0?Date.now()-S.timer.t0:0);
+function fmtClock(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+pad(m):pad(m))+':'+pad(s%60)+','+Math.floor(ms%1000/100)}
+function renderTimer(){
+  const t=S.timer,el=elapsed(),c=$('#clock'),st=$('#t-start');
+  c.textContent=fmtClock(el);c.className='clock '+(el?'run':'idle');
+  st.className='circle '+(t.run?'c-pause':'c-go');st.firstChild.textContent=t.run?'Pause':el?'Weiter':'Start';
+  $('#t-stop').disabled=!el;$('#t-reset').hidden=!el;
+  const m=S.mods.get(t.mod);
+  $('#tstat').textContent=t.run?`Läuft seit ${new Date(t.start).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr${m?' · '+label(m):''}`:el?'Pausiert':(S.mods.size?'Wähle ein Modul und starte die Stoppuhr':'Leg zuerst ein Modul an');
+  if(S.mods.has(t.mod)&&$('#t-mod').value!==t.mod)$('#t-mod').value=t.mod;
+  document.title=t.run?fmtClock(el).replace(/,\d$/,'')+' · Lernlog':'Lernlog Studium';
+}
+setInterval(()=>{if(S.timer.run)renderTimer()},100);
+$('#t-start').addEventListener('click',()=>{
+  const t=S.timer,now=Date.now();
+  if(t.run)put.timer({...t,run:false,acc:t.acc+(now-t.t0),t0:null});
+  else{if(!S.mods.size){location.hash='#module';toast('Leg zuerst ein Modul an');return}put.timer({...t,run:true,t0:now,start:t.start||now,mod:$('#t-mod').value||t.mod})}
+});
+$('#t-mod').addEventListener('change',e=>put.timer({...S.timer,mod:e.target.value}));
+$('#t-stop').addEventListener('click',()=>{
+  const t=S.timer,now=Date.now();
+  if(t.run)put.timer({...t,run:false,acc:t.acc+(now-t.t0),t0:null});
+  const st=new Date(S.timer.start||now);
+  openSess({mod:S.timer.mod||$('#t-mod').value,date:dstr(st),start:pad(st.getHours())+':'+pad(st.getMinutes()),minutes:Math.max(1,Math.round(elapsed()/60000)),fromTimer:'1'});
+});
+$('#t-reset').addEventListener('click',()=>{const old={...S.timer};if(old.run)old.acc+=Date.now()-old.t0,old.t0=Date.now();put.timer({...DEF_T,mod:old.mod});toast('Stoppuhr zurückgesetzt',()=>put.timer(old.run?{...old,t0:Date.now()}:old))});
+$('#t-manual').addEventListener('click',()=>openSess({mod:$('#t-mod').value}));
+
+/* ---------- sheets ---------- */
+function openSheet(d){if(!d.open){d.showModal();d.querySelector('[data-close]')?.focus({preventScroll:true})}d.style.transform='';d.classList.remove('in');d.getBoundingClientRect();requestAnimationFrame(()=>d.classList.add('in'))}
+function closeSheet(d){if(!d.open)return;d.style.transition='';d.style.transform='';d.classList.remove('in');setTimeout(()=>{d.close()},reduced?0:380)}
+for(const d of document.querySelectorAll('dialog')){
+  d.addEventListener('cancel',e=>{e.preventDefault();d.classList.contains('sheet')?closeSheet(d):d.close()});
+  d.addEventListener('click',e=>{if(e.target===d)d.classList.contains('sheet')?closeSheet(d):d.close()});
+}
+// drag to dismiss: 1:1 tracking, momentum projection on release
+for(const h of document.querySelectorAll('[data-drag]')){
+  const d=h.closest('dialog');let y0=null,hist=[];
+  h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;y0=e.clientY;hist=[{y:e.clientY,t:e.timeStamp}];h.setPointerCapture(e.pointerId);d.style.transition='none'});
+  h.addEventListener('pointermove',e=>{if(y0==null)return;let dy=e.clientY-y0;if(dy<0)dy=-(Math.abs(dy)*60/(60+Math.abs(dy)));d.style.transform=`translateY(${dy}px)`;hist.push({y:e.clientY,t:e.timeStamp});if(hist.length>5)hist.shift()});
+  const end=e=>{if(y0==null)return;const dy=e.clientY-y0;const a=hist[0],b=hist[hist.length-1];const v=b.t>a.t?(b.y-a.y)/(b.t-a.t)*1000:0;y0=null;
+    const proj=dy+(v/1000)*.99/(1-.99);d.style.transition='';
+    if(dy>0&&proj>d.offsetHeight*.35){d.style.transform='';closeSheet(d)}else d.style.transform=''};
+  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#l-rate')){const u=unrated()[0];if(u){openSess({...u,mod:u.moduleId});rateQueue=true}return}
+  const c=e.target.closest('[data-close]');if(c){const d=c.closest('dialog');d.classList.contains('sheet')?closeSheet(d):d.close();return}
+  const ed=e.target.closest('[data-edit]');if(ed){const s=S.sess.get(ed.dataset.edit);if(s)openSess({...s,mod:s.moduleId})}
+});
+
+/* ---------- session sheet ---------- */
+function fillMethods(){const sel=$('#s-method'),v=sel.value;const list=M().includes(v)||!v?M():[...M(),v];sel.innerHTML='<option value="">Keine Angabe</option>'+list.map(m=>`<option>${esc(m)}</option>`).join('');sel.value=v}
+fillMethods();
+$('#s-rates').innerHTML=RATES.map(r=>`<div data-wrap="${r.k}"><p class="sec-t">${r.label}${r.req?'':' (optional)'}</p><div class="seg" data-k="${r.k}" role="group" aria-label="${r.label}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="false" style="min-height:40px;font-size:16px">${n}</button>`).join('')}</div><div class="rlab" style="margin-top:5px"><span>1 ${r.lo}</span><span>5 ${r.hi}</span></div></div>`).join('');
+$('#s-rates').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const g=b.closest('.seg'),on=b.getAttribute('aria-pressed')==='true';g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));if(!on)b.setAttribute('aria-pressed','true')});
+const getRate=k=>{const b=document.querySelector(`.seg[data-k="${k}"] [aria-pressed=true]`);return b?+b.dataset.v:null};
+const setRate=(k,v)=>document.querySelectorAll(`.seg[data-k="${k}"] button`).forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===v)));
+function loadDraft(modId,keep){$('#s-nextwrap').hidden=!S.mods.has(modId);$('#s-next').value=keep??(S.mods.get(modId)?.next||'')}
+function openSess(p={}){
+  rateQueue=false;
+  if(!S.mods.size){toast('Leg zuerst ein Modul an');location.hash='#module';return}
+  fillModSelects();
+  $('#s-id').value=p.id||'';$('#s-from').value=p.fromTimer||'';$('#s-created').value=p.createdAt||'';
+  $('#s-mod').value=S.mods.has(p.mod)?p.mod:'';
+  $('#s-date').max=today();$('#s-date').value=p.date||today();
+  const n=new Date();$('#s-start').value=p.start??(p.id?'':pad(n.getHours())+':'+pad(n.getMinutes()));
+  $('#s-min').value=p.minutes||'';$('#s-topic').value=p.topic||'';if(p.method&&!M().includes(p.method))$('#s-method').insertAdjacentHTML('beforeend',`<option>${esc(p.method)}</option>`);$('#s-method').value=p.method||'';$('#s-note').value=p.note||'';
+  for(const r of RATES)setRate(r.k,p[r.k]??null);
+  $('[data-wrap=focus]').hidden=S.set.focus===false&&p.focus==null;
+  $('#s-err').textContent='';
+  const hint=$('#s-hint');hint.hidden=!(p.fromTimer&&p.minutes>240);hint.textContent=p.minutes>240?`Die Stoppuhr lief ${dur(p.minutes)}. Falls du zwischendurch vergessen hast zu pausieren, korrigiere oben die Dauer.`:'';
+  $('#s-start').dataset.auto=(!p.id&&!p.fromTimer&&p.start==null)?'1':'';
+  $('#s-dlgtitle').textContent=p.id?'Bearbeiten':p.fromTimer?'Einheit abschließen':'Neue Einheit';
+  $('#s-delwrap').hidden=!p.id;$('#s-discwrap').hidden=!p.fromTimer;
+  loadDraft($('#s-mod').value,p.draftNext);
+  openSheet($('#sessDlg'));const sb=$('#sessDlg').querySelector('.sbody');sb.scrollTop=0;requestAnimationFrame(()=>{sb.scrollTop=0});
+}
+$('#s-mod').addEventListener('change',e=>loadDraft(e.target.value));
+// Manuell eingetragen: Beginn = jetzt minus Dauer, solange der Beginn nicht selbst geändert wurde
+$('#s-min').addEventListener('input',()=>{const st=$('#s-start');if(st.dataset.auto!=='1'||$('#s-date').value!==today())return;const m=Math.round(+$('#s-min').value)||0;const d=new Date(Date.now()-m*60000);if(dstr(d)===today())st.value=pad(d.getHours())+':'+pad(d.getMinutes())});
+$('#s-start').addEventListener('input',e=>{e.target.dataset.auto=''});
+function readSess(){const o={id:$('#s-id').value,fromTimer:$('#s-from').value,createdAt:+$('#s-created').value||0,mod:$('#s-mod').value,date:$('#s-date').value,start:$('#s-start').value,minutes:Math.round(+$('#s-min').value)||0,topic:$('#s-topic').value.trim(),method:$('#s-method').value,note:$('#s-note').value.trim(),draftNext:$('#s-next').value};for(const r of RATES)o[r.k]=getRate(r.k);return o}
+$('#sessForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=readSess(),err=$('#s-err');
+  const bad=m=>{err.textContent=m;err.scrollIntoView({block:'center',behavior:reduced?'auto':'smooth'})};
+  if(!v.mod)return bad('Bitte wähle ein Modul.');
+  if(!v.date)return bad('Bitte gib ein Datum an.');
+  if(v.date>today())return bad('Das Datum liegt in der Zukunft.');
+  if(!(v.minutes>0))return bad('Bitte gib die Dauer in Minuten an.');
+  if(v.minutes>1440)return bad('Eine Lerneinheit kann höchstens 24 Stunden dauern.');
+  const miss=RATES.filter(r=>r.req&&v[r.k]==null).map(r=>r.label);
+  if(miss.length)return bad('Bitte bewerte noch: '+miss.join(' und ')+'.');
+  const s={id:v.id||uid('s'),moduleId:v.mod,date:v.date,start:v.start,minutes:v.minutes,topic:v.topic,method:v.method,understanding:v.understanding,load:v.load,focus:v.focus,note:v.note,createdAt:v.createdAt||Date.now(),updatedAt:Date.now()};
+  put.sess(s);
+  const m=S.mods.get(v.mod);if(m&&(m.next||'')!==v.draftNext)put.mod({...m,next:v.draftNext});
+  if(v.fromTimer)put.timer({...DEF_T,mod:v.mod});
+  closeSheet($('#sessDlg'));
+  if(rateQueue&&v.id){const u=unrated();if(u.length){toast(`Gesichert · noch ${u.length} ohne Bewertung`);setTimeout(()=>{openSess({...u[0],mod:u[0].moduleId});rateQueue=true},reduced?0:450)}else{rateQueue=false;toast('Alle Lerneinheiten sind bewertet')}}
+  else toast(v.id?'Änderung gesichert':'Gesichert · '+dur(s.minutes));
+});
+$('#s-del').addEventListener('click',()=>{const s=S.sess.get($('#s-id').value);if(!s)return;put.delSess(s.id);closeSheet($('#sessDlg'));toast('Lerneinheit gelöscht',()=>put.sess(s))});
+$('#s-discard').addEventListener('click',()=>{const old={...S.timer};put.timer({...DEF_T,mod:old.mod});closeSheet($('#sessDlg'));toast('Stoppuhr zurückgesetzt',()=>put.timer(old))});
+
+/* ---------- module sheet ---------- */
+let mColor=COLORS[0];
+$('#m-colors').innerHTML=COLORS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Farbe ${c}" aria-pressed="false"></button>`).join('');
+const setColor=c=>{mColor=c;document.querySelectorAll('#m-colors button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===c)))};
+$('#m-colors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)setColor(b.dataset.c)});
+function openMod(m={}){
+  $('#m-id').value=m.id||'';$('#m-name').value=m.name||'';$('#m-short').value=m.short||'';$('#m-ects').value=m.ects??'';$('#m-exam').value=m.exam||'';
+  setColor(m.color||COLORS[S.mods.size%COLORS.length]);$('#m-err').textContent='';
+  $('#m-dlgtitle').textContent=m.id?'Modul bearbeiten':'Neues Modul';
+  openSheet($('#modDlg'));
+}
+function readMod(){return{id:$('#m-id').value,name:$('#m-name').value.trim(),short:$('#m-short').value.trim(),ects:$('#m-ects').value===''?null:+$('#m-ects').value,exam:$('#m-exam').value,color:mColor}}
+$('#modForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=readMod();
+  if(!v.name)return $('#m-err').textContent='Bitte gib einen Namen ein.';
+  const old=S.mods.get(v.id);
+  put.mod({...(old||{}),...v,id:v.id||uid('m'),createdAt:old?.createdAt||Date.now()});
+  closeSheet($('#modDlg'));toast(old?'Modul gesichert':'Modul angelegt');
+});
+$('#m-new').addEventListener('click',()=>openMod());
+$('#d-edit').addEventListener('click',()=>{const m=S.mods.get(location.hash.slice(7));if(m)openMod(m)});
+$('#d-add').addEventListener('click',()=>openSess({mod:location.hash.slice(7)}));
+let askFn=null;
+function ask(title,text,fn,ok){$('#ask-ok').textContent=ok||'Löschen';$('#ask-title').textContent=title;$('#ask-text').textContent=text;askFn=fn;$('#askDlg').showModal()}
+$('#ask-ok').addEventListener('click',()=>{$('#askDlg').close();askFn?.();askFn=null});
+$('#d-del').addEventListener('click',()=>{
+  const id=location.hash.slice(7),m=S.mods.get(id);if(!m)return;
+  const l=[...S.sess.values()].filter(s=>s.moduleId===id);
+  ask(`„${label(m)}“ löschen?`,l.length?`Auch ${l.length} Lerneinheiten (${hrs(sum(l))}) und die Notiz „Als Nächstes“ werden gelöscht. Das lässt sich nicht widerrufen.`:'Das Modul und seine Notiz „Als Nächstes“ werden gelöscht.',()=>{l.forEach(s=>put.delSess(s.id));put.delMod(id);if(S.timer.mod===id)put.timer({...DEF_T});location.hash='#module';toast('Modul gelöscht')});
+});
+$('#s-range').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.range=b.dataset.r;renderStats()}});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* ---------- Einstellungen ---------- */
+function renderSettings(){
+  const a=document.activeElement;
+  if(a!==$('#e-goal'))$('#e-goal').value=S.set.goal??'';
+  $('#e-focus').checked=S.set.focus!==false;
+  if(a!==$('#e-methods'))$('#e-methods').value=M().join('\n');
+  $('#e-sub').textContent=`${S.mods.size} ${S.mods.size===1?'Modul':'Module'} · ${S.sess.size} ${S.sess.size===1?'Lerneinheit':'Lerneinheiten'}`;
+  $('#e-store').textContent=db?'Deine Einträge werden in deinem Claude-Konto gespeichert und sind nur für dich sichtbar, auf allen deinen Geräten.':'Deine Einträge werden nur auf diesem Gerät gespeichert. Löschst du die App vom Home-Bildschirm, sind sie weg, also sichere sie ab und zu.';
+}
+$('#e-goal').addEventListener('change',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if((v>0?v:null)===S.set.goal)return;put.set({...S.set,goal:v>0?v:null});toast(v>0?'Wochenziel gesichert':'Wochenziel entfernt')});
+$('#e-focus').addEventListener('change',e=>put.set({...S.set,focus:e.target.checked}));
+$('#e-methods').addEventListener('change',e=>{const l=[...new Set(e.target.value.split(/\n/).map(x=>x.trim()).filter(Boolean))];put.set({...S.set,methods:l.length?l:null});toast('Lernmethoden gesichert')});
+$('#e-mreset').addEventListener('click',()=>{const old=S.set.methods;put.set({...S.set,methods:null});$('#e-methods').value=METHODS.join('\n');toast('Standard-Methoden wiederhergestellt',()=>put.set({...S.set,methods:old}))});
+$('#e-wipe').addEventListener('click',()=>ask('Alle Daten löschen?',`${S.mods.size} Module und ${S.sess.size} Lerneinheiten werden endgültig gelöscht. Kopiere vorher die CSV, wenn du sie behalten willst.`,()=>{[...S.sess.keys()].forEach(id=>put.delSess(id));[...S.mods.keys()].forEach(id=>put.delMod(id));put.timer({...DEF_T});toast('Alle Daten gelöscht')}));
+
+/* ---------- Datensicherung ---------- */
+const BKEY='lernlog-lastbackup';
+function showBackupInfo(){let t='';try{t=localStorage.getItem(BKEY)||''}catch(e){}$('#b-info').textContent='Die Daten liegen nur auf diesem iPhone. '+(t?`Letzte Sicherung: ${new Date(+t).toLocaleDateString('de-DE')}.`:'Noch keine Sicherung erstellt.')+' Speichere sie z. B. in iCloud Drive.'}
+$('#b-save').addEventListener('click',async()=>{
+  const data={app:'lernlog',format:1,exported:new Date().toISOString(),mods:[...S.mods.values()],sess:[...S.sess.values()],set:S.set,timer:S.timer};
+  const name=`lernlog-sicherung-${today()}.json`;
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  const file=new File([blob],name,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+    try{localStorage.setItem(BKEY,String(Date.now()))}catch(e){}showBackupInfo();toast('Sicherung erstellt')
+  }catch(e){if(e.name!=='AbortError')toast('Sicherung fehlgeschlagen')}
+});
+$('#b-load').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(err){toast('Die Datei ist keine Lernlog-Sicherung');return}
+  if(!d||d.app!=='lernlog'||!Array.isArray(d.sess)||!Array.isArray(d.mods)){toast('Die Datei ist keine Lernlog-Sicherung');return}
+  ask('Sicherung wiederherstellen?',`${d.mods.length} Module und ${d.sess.length} Lerneinheiten vom ${new Date(d.exported).toLocaleDateString('de-DE')} ersetzen den aktuellen Stand (${S.mods.size} Module, ${S.sess.size} Einheiten).`,()=>{
+    const old={mods:[...S.mods.values()],sess:[...S.sess.values()],set:S.set,timer:S.timer};
+    const load=x=>{S.mods=new Map(x.mods.map(m=>[m.id,m]));S.sess=new Map(x.sess.map(s=>[s.id,s]));S.set={...DEF_SET,...x.set};S.timer={...DEF_T,...x.timer};modSig='';lsSave();fillMethods();render()};
+    load(d);toast('Sicherung wiederhergestellt',()=>load(old));
+  },'Ersetzen');
+});
+showBackupInfo();
+
+/* ---------- CSV ---------- */
+const csvCell=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+$('#csv-copy').addEventListener('click',async()=>{
+  const head=['Datum','Start','Modul','Minuten','Thema','Methode','Verständnis','Belastung','Konzentration','Notiz'];
+  const rows=sessList().reverse().map(s=>{const[y,m,d]=s.date.split('-');return[`${d}.${m}.${y}`,s.start,modOf(s.moduleId).name,s.minutes,s.topic,s.method,s.understanding,s.load,s.focus,s.note].map(csvCell).join(';')});
+  try{await navigator.clipboard.writeText([head.join(';'),...rows].join('\n'));toast(rows.length+' Einträge kopiert')}catch(e){toast('Kopieren wurde blockiert')}
+});
+function parseDate(s){s=s.trim();let m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(+m[2])+'-'+pad(+m[1])}m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return m?m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]):null}
+function parseMin(s){s=String(s||'').trim().replace(',','.');const m=s.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];const n=parseFloat(s);return n>0?Math.round(n):0}
+const parseRate=s=>{const n=parseInt(s,10);return n>=1&&n<=5?n:null};
+function splitLine(line,sep){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(q){if(c==='"'&&line[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===sep){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(x=>x.trim())}
+$('#imp-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{let t=await f.text();t=t.replace(/^\uFEFF/,'');$('#imp-text').value=t;$('#data-msg').textContent=`„${f.name}“ geladen: ${t.split(/\r?\n/).filter(x=>x.trim()).length} Zeilen. Tippe auf Importieren.`}catch(err){$('#data-msg').textContent='Die Datei konnte nicht gelesen werden.'}e.target.value=''});
+$('#imp-go').addEventListener('click',()=>{
+  const txt=$('#imp-text').value.trim(),msg=$('#data-msg');if(!txt){msg.textContent='Bitte zuerst Zeilen einfügen.';return}
+  const lines=txt.split(/\r?\n/).filter(x=>x.trim());const sep=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':',';
+  const byName=new Map(mods().map(m=>[m.name.toLowerCase(),m]).concat(mods().filter(m=>m.short).map(m=>[m.short.toLowerCase(),m])));
+  let ok=0,newMods=0,dup=0;const bad=[];
+  const key=s=>[s.moduleId,s.date,s.start||'',s.minutes,(s.topic||'').toLowerCase()].join('|');
+  const seen=new Set([...S.sess.values()].map(key));
+  quiet=true;
+  lines.forEach((ln,i)=>{
+    const c=splitLine(ln,sep);if(i===0&&/datum/i.test(c[0]))return;
+    const date=parseDate(c[0]||''),minutes=parseMin(c[3]),mn=(c[2]||'').trim();
+    if(!date||!minutes||!mn){bad.push(i+1);return}
+    const parts=mn.split(/\s+[–-]\s+/);const code=parts.length>1?parts[0].trim():'',nm=parts.length>1?parts.slice(1).join(' – ').trim():mn;
+    let m=byName.get(mn.toLowerCase())||(code&&(byName.get(code.toLowerCase())||byName.get(nm.toLowerCase())));
+    if(!m){m={id:uid('m'),name:nm,short:code,ects:null,exam:'',color:COLORS[S.mods.size%COLORS.length],next:'',createdAt:Date.now()};put.mod(m);byName.set(mn.toLowerCase(),m);if(code)byName.set(code.toLowerCase(),m);byName.set(nm.toLowerCase(),m);newMods++}
+    const meth=(c[5]||'').trim(),st=c[1]||'';
+    const ns={id:uid('s'),moduleId:m.id,date,start:/^\d{1,2}:\d{2}$/.test(st)?pad(+st.split(':')[0])+':'+st.split(':')[1]:'',minutes,topic:c[4]||'',method:M().find(x=>x.toLowerCase()===meth.toLowerCase())||meth,understanding:parseRate(c[6]),load:parseRate(c[7]),focus:parseRate(c[8]),note:c[9]||'',createdAt:Date.now()+i,updatedAt:Date.now()};
+    if(seen.has(key(ns))){dup++;return}seen.add(key(ns));put.sess(ns);ok++;
+  });
+  quiet=false;if(db)render();else{lsSave();render()}
+  msg.textContent=`${ok} Lerneinheiten importiert`+(newMods?`, ${newMods} Module neu angelegt`:'')+(dup?`, ${dup} schon vorhandene übersprungen`:'')+(bad.length?`. Nicht lesbar: Zeile ${bad.slice(0,8).join(', ')}${bad.length>8?' …':''}`:'.');
+  if(ok)$('#imp-text').value='';
+});
+addEventListener('claude:export',e=>e.detail.setRows('#s-all',sessList().map(s=>({Datum:s.date,Start:s.start||'',Modul:modOf(s.moduleId).name,Minuten:String(s.minutes),Thema:s.topic||'',Methode:s.method||'',Verständnis:String(s.understanding??''),Belastung:String(s.load??''),Konzentration:String(s.focus??''),'Was gelernt':s.note||''}))));
+
+/* ---------- storage ---------- */
+function startLocal(){
+  try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){S.mods=new Map((d.mods||[]).map(m=>[m.id,m]));S.sess=new Map((d.sess||[]).map(s=>[s.id,s]));S.timer={...DEF_T,...d.timer};S.set={...DEF_SET,...d.set}}}catch(e){}fillMethods();
+  S.ready=true;setStatus('');render();applyPending();try{navigator.storage?.persist?.()}catch(e){}
+}
+function startDb(){
+  let a=0,b=0;
+  const lt=setTimeout(()=>{if(!S.ready)setStatus('Laden dauert länger als üblich …')},10000);
+  const done=()=>{if(a&&b&&!S.ready){S.ready=true;clearTimeout(lt);setStatus('');applyPending()}render()};
+  const err=e=>{clearTimeout(lt);setStatus('Daten konnten nicht geladen werden')};
+  db.collection(base+'modules').onSnapshot(q=>{S.mods=new Map(q.docs.map(d=>{const x=d.data(),id=x.id||d.id;return[id,{...x,id}]}));a=1;done()},err);
+  db.collection(base+'sessions').onSnapshot(q=>{S.sess=new Map(q.docs.map(d=>{const x=d.data(),id=x.id||d.id;return[id,{...x,id}]}));b=1;done()},err);
+  db.doc(base+'meta/settings').onSnapshot(s=>{if(s.exists){S.set={...DEF_SET,...s.data()};fillMethods();if(S.ready)render()}},()=>{});
+  db.doc(base+'meta/timer').onSnapshot(s=>{if(s.exists){S.timer={...DEF_T,...s.data()};fillModSelects();renderTimer();if(S.ready&&view()==='lernen')renderNext()}},()=>{});
+}
+function connect(){startLocal()}
+
+/* ---------- keep open sheets across page updates ---------- */
+function applyPending(){const p=S.pending;S.pending=null;if(!p)return;if(p.sess)openSess({...p.sess});else if(p.mod)openMod(p.mod)}
+const hot=self.claude?.hot;
+hot?.snapshot(()=>({sess:$('#sessDlg').open?readSess():null,mod:$('#modDlg').open?readMod():null}));
+const boot=d=>{S.pending=d&&(d.sess||d.mod)?d:null;render();connect()};
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
