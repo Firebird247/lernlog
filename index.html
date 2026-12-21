@@ -121,6 +121,14 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
 
 <!-- ============ MODUL-DETAIL ============ -->
 <style>
+.todo .trow{gap:10px;min-height:48px}
+.todo .bul{width:8px;height:8px;border-radius:50%;background:var(--tint);flex:none;margin:0 8px 0 4px}
+.todo .plus{width:20px;text-align:center;color:var(--tint);font-size:24px;font-weight:300;line-height:1;flex:none}
+.todo input{flex:1;border:0;background:none;font-size:17px;min-height:30px;padding:0;color:var(--ink)}
+.todo input::placeholder{color:var(--sec)}
+.todo .tdel{flex:none;width:44px;height:44px;margin:-8px -12px -8px 0;border:0;background:none;color:var(--sec);display:grid;place-items:center}
+.todo .tdel svg{width:22px;height:22px}
+.cell.trow+.cell.trow::before{inset-inline-start:44px}
 .next{width:100%;min-height:110px;border:0;background:var(--card);border-radius:12px;padding:12px 16px;font-size:17px;line-height:1.4;resize:vertical;display:block}
 .next::placeholder{color:var(--sec)}
 .saved{color:var(--sec);font-size:13px;margin:6px 16px 0;min-height:18px}
@@ -132,8 +140,8 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
   <p class="sub" id="d-sub"></p>
   <div class="tiles" id="d-kpis"></div>
   <div id="d-nextwrap"><div class="sh"><h2>Als Nächstes</h2></div>
-  <textarea class="next" id="d-next" aria-label="Als Nächstes in diesem Modul" placeholder="Was steht noch an? z. B. Aufgabe 3.4 rechnen, Buch S. 112–130 lesen"></textarea>
-  <p class="saved" id="d-saved" aria-live="polite"></p></div>
+  <div class="todo" id="d-next"></div>
+  <p class="foot">Tippe einen Punkt an, um ihn zu ändern. Mit × löschst du ihn, zum Beispiel wenn er erledigt ist.</p></div>
   <div class="sh"><h2>Lerneinheiten</h2><button class="linkbtn" id="d-add" type="button">Eintragen</button></div>
   <div class="group" id="d-list"></div>
   <div class="group" style="margin-top:30px"><button class="cell press" id="d-close" type="button" style="color:var(--tint);justify-content:center;font-weight:500">Modul abschließen</button><button class="cell danger press" id="d-del" type="button">Modul löschen</button></div>
@@ -298,7 +306,7 @@ dialog.alert{border:0;padding:0;width:min(290px,calc(100vw - 48px));border-radiu
         <label class="cell col"><span style="color:var(--sec);font-size:15px">Was hast du gelernt?</span><textarea id="s-note" placeholder="Notizen, Erkenntnisse, was unklar blieb …"></textarea></label>
       </div></div>
       <div id="s-rates" style="display:grid;gap:18px"></div>
-      <div id="s-nextwrap"><p class="sec-t">Als Nächstes in diesem Modul</p><textarea class="next" id="s-next" placeholder="Wo machst du weiter? Was ist noch offen?"></textarea><p class="foot">Gilt für das ganze Modul und wird beim Sichern übernommen.</p></div>
+      <div id="s-nextwrap"><p class="sec-t">Als Nächstes in diesem Modul</p><div class="todo" id="s-next"></div><p class="foot">Gilt für das ganze Modul und wird beim Sichern übernommen.</p></div>
       <p class="foot" id="s-hint" style="margin:-10px 16px 0" hidden></p>
       <p class="err" id="s-err" role="alert"></p>
       <div class="group" id="s-delwrap"><button class="cell danger press" type="button" id="s-del">Lerneinheit löschen</button></div>
@@ -417,19 +425,53 @@ function sessRows(list,showMod,emptyText){
     return `<button class="cell ind press" type="button" data-edit="${esc(s.id)}"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(s.topic||m.name)}</b><small>${esc(bits.join(' · '))}</small></span><span class="pills">${sc(s.understanding,'V')}${sc(s.load,'B')}${sc(s.focus,'K')}</span></button>`}).join('');
 }
 
-/* ---------- Als Nächstes (freier Text pro Modul) ---------- */
-const nextTimers=new Map();
-function saveNext(id,val,msgEl){const m=S.mods.get(id);if(!m||(m.next||'')===val)return;put.mod({...m,next:val});if(msgEl){msgEl.textContent='Gesichert';setTimeout(()=>{if(msgEl.textContent==='Gesichert')msgEl.textContent=''},1500)}}
-function mountNext(ta,id,msgEl){
-  ta.dataset.mod=id;
-  if(document.activeElement!==ta)ta.value=S.mods.get(id)?.next||'';
-  if(ta.dataset.bound)return;ta.dataset.bound='1';
-  ta.addEventListener('input',()=>{clearTimeout(nextTimers.get(ta));nextTimers.set(ta,setTimeout(()=>saveNext(ta.dataset.mod,ta.value,msgEl),700))});
-  ta.addEventListener('blur',()=>{clearTimeout(nextTimers.get(ta));saveNext(ta.dataset.mod,ta.value,msgEl)});
+/* ---------- Als Nächstes (Liste pro Modul) ---------- */
+// Frühere Version hatte ein freies Textfeld (m.next): jede Zeile wird zu einem Punkt
+const todosOf=m=>Array.isArray(m?.todos)?m.todos:(m?.next||'').split(/\n/).map(x=>x.trim()).filter(Boolean).map((t,i)=>({id:'n'+i,text:t}));
+const LISTS=new Map();
+const delIcon='<svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="var(--fill)"/><path d="m7.5 7.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function mountList(el,get,set,ph){
+  LISTS.set(el,{get,set,ph});
+  if(!el.dataset.bound){el.dataset.bound='1';bindList(el)}
+  drawList(el);
 }
+function drawList(el,force){
+  const c=LISTS.get(el);if(!c)return;
+  const a=document.activeElement;if(!force&&el.contains(a)&&a.tagName==='INPUT')return;
+  const list=c.get()||[];
+  el.dataset.drawing='1';
+  el.innerHTML='<div class="group">'+list.map(t=>`<div class="cell trow" data-tid="${esc(t.id)}"><span class="bul" aria-hidden="true"></span><input class="ttext" value="${esc(t.text)}" aria-label="Punkt bearbeiten" enterkeyhint="done"><button type="button" class="tdel" aria-label="Punkt löschen">${delIcon}</button></div>`).join('')+
+    `<div class="cell trow"><span class="plus" aria-hidden="true">+</span><input class="tadd" placeholder="${esc(list.length?'Weiterer Punkt':c.ph)}" aria-label="Neuen Punkt hinzufügen" enterkeyhint="done"></div></div>`;
+  delete el.dataset.drawing;
+}
+function bindList(el){
+  const c=()=>LISTS.get(el),list=()=>c().get()||[];
+  const add=inp=>{const t=inp.value.trim();inp.value='';if(!t)return false;c().set([...list(),{id:uid('t'),text:t}]);return true};
+  el.addEventListener('click',e=>{
+    const d=e.target.closest('.tdel');if(!d)return;
+    const tid=d.closest('[data-tid]').dataset.tid,old=list(),item=old.find(x=>x.id===tid);
+    c().set(old.filter(x=>x.id!==tid));drawList(el,true);
+    if(item)toast('Punkt gelöscht',()=>{c().set(old);drawList(el,true)});
+  });
+  el.addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;e.preventDefault();
+    if(e.target.classList.contains('tadd')){if(add(e.target)){drawList(el,true);el.querySelector('.tadd')?.focus()}}
+    else if(e.target.classList.contains('ttext'))e.target.blur();
+  });
+  el.addEventListener('change',e=>{
+    if(el.dataset.drawing)return;
+    const t=e.target;
+    if(t.classList.contains('tadd')){if(add(t))setTimeout(()=>{if(!el.contains(document.activeElement))drawList(el,true)},0);return}
+    if(t.classList.contains('ttext')){const tid=t.closest('[data-tid]').dataset.tid,v=t.value.trim();
+      c().set(v?list().map(x=>x.id===tid?{...x,text:v}:x):list().filter(x=>x.id!==tid));
+      setTimeout(()=>{if(!el.contains(document.activeElement))drawList(el,true)},0)}
+  });
+  el.addEventListener('focusout',()=>{if(!el.dataset.drawing)setTimeout(()=>{if(!el.contains(document.activeElement))drawList(el)},0)});
+}
+const liveList=id=>[()=>todosOf(S.mods.get(id)),l=>{const m=S.mods.get(id);if(m)put.mod({...m,todos:l,next:''})}];
 const unrated=()=>sessList().reverse().filter(s=>s.understanding==null||s.load==null);
 let rateQueue=false;
-const firstLine=s=>(s||'').split(/\n/).map(x=>x.trim()).find(Boolean)||'';
+const firstItem=m=>todosOf(m)[0]?.text||'';
 
 /* ---------- views ---------- */
 function view(){const h=location.hash.slice(1);if(h.startsWith('modul-'))return'modul';return['lernen','module','statistik','einstellungen'].includes(h)?h:'lernen'}
@@ -444,10 +486,11 @@ function render(){
 }
 function renderNext(){
   const box=$('#l-next'),m=S.mods.get(S.timer.mod||$('#t-mod').value);
-  if(!S.ready||!m){box.innerHTML='';return}
-  let ta=box.querySelector('textarea');
-  if(!ta||ta.dataset.mod!==m.id){box.innerHTML=`<div class="sh"><h2>Als Nächstes</h2><a href="#modul-${esc(m.id)}">${esc(label(m))}</a></div><textarea class="next" aria-label="Als Nächstes in diesem Modul" placeholder="Wo machst du in ${esc(label(m))} weiter? Was ist noch offen?"></textarea><p class="saved" aria-live="polite"></p>`;ta=box.querySelector('textarea')}
-  mountNext(ta,m.id,box.querySelector('.saved'));
+  if(!S.ready||!m||m.done){box.innerHTML='';return}
+  let el=box.querySelector('.todo');
+  if(!el||el.dataset.mod!==m.id){box.innerHTML=`<div class="sh"><h2>Als Nächstes</h2><a href="#modul-${esc(m.id)}">${esc(label(m))}</a></div><div class="todo" data-mod="${esc(m.id)}"></div>`;el=box.querySelector('.todo')}
+  else box.querySelector('.sh a').textContent=label(m);
+  mountList(el,...liveList(m.id),`Was steht in ${label(m)} an? z. B. Aufgabe 3.4 rechnen`);
 }
 function renderLernen(){
   const all=sessList(),wk=dstr(monday(new Date()));
@@ -464,7 +507,7 @@ function renderModules(){
   const nd=ms.filter(m=>m.done).length;
   $('#m-sub').textContent=ms.length?(ms.length-nd)+' aktiv'+(nd?' · '+nd+' abgeschlossen':'')+' · '+hrs(sum(all))+' gelernt':'Noch keine Module';
   if(!ms.length){$('#m-list').innerHTML='<div class="empty">Tippe oben auf +, um dein erstes Modul mit Kürzel anzulegen.</div>';return}
-  const row=m=>{const l=all.filter(s=>s.moduleId===m.id),nx=m.done?'':firstLine(m.next),ex=examInfo(m);
+  const row=m=>{const l=all.filter(s=>s.moduleId===m.id),nx=m.done?'':firstItem(m),ex=examInfo(m);
     const bits=[m.short?m.name:'',hrs(sum(l)),nx?'Als Nächstes: '+nx:''].filter(Boolean);
     return `<a class="cell ind press" href="#modul-${esc(m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(label(m))}</b><small>${esc(bits.join(' · '))}${ex&&ex.d>=0?` · <span class="${ex.soon?'exam-soon':''}">${esc(ex.text)}</span>`:''}</small></span>${m.done&&typeof m.grade==='number'?`<span class="grade">${esc(n1.format(m.grade))}</span>`:''}${chev}</a>`};
   const act=ms.filter(m=>!m.done),dn=ms.filter(m=>m.done),ga=gradeAvg();
@@ -480,7 +523,7 @@ function renderDetail(){
   $('#d-sub').innerHTML=esc([m.short?m.name:'',m.ects?nf.format(m.ects)+' ECTS':''].filter(Boolean).join(' · '))+(m.done?`<br><span style="color:var(--tint);font-weight:500">Abgeschlossen${m.doneAt?' am '+esc(new Date(m.doneAt).toLocaleDateString('de-DE')):''}</span>${m.gradeNote?'<br>'+esc(m.gradeNote):''}`:'')+(ex?`<br><span class="${ex.soon?'exam-soon':''}">${esc(ex.text)} (${esc(pdate(m.exam).toLocaleDateString('de-DE'))})</span>`:'');
   const l=sessList().filter(s=>s.moduleId===id);
   $('#d-kpis').innerHTML=(m.done&&typeof m.grade==='number'?tile('Modulnote',n1.format(m.grade),true):'')+tile('Lernzeit',hrs(sum(l)),!(m.done&&typeof m.grade==='number'))+tile('Einheiten',String(l.length))+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'')+(m.ects?tile('Stunden je ECTS',nf.format(sum(l)/60/m.ects)):'');
-  mountNext($('#d-next'),id,$('#d-saved'));$('#d-nextwrap').hidden=!!m.done;$('#d-close').textContent=m.done?'Abschluss bearbeiten':'Modul abschließen';
+  mountList($('#d-next'),...liveList(id),'z. B. Aufgabe 3.4 rechnen, Buch S. 112–130 lesen');$('#d-nextwrap').hidden=!!m.done;$('#d-close').textContent=m.done?'Abschluss bearbeiten':'Modul abschließen';
   $('#d-list').innerHTML=sessRows(l,false,'Noch keine Lerneinheiten in diesem Modul.');
 }
 function renderStats(){
@@ -489,7 +532,9 @@ function renderStats(){
   const rl={all:'insgesamt',30:'in 30 Tagen',7:'in 7 Tagen'}[S.range];
   $('#s-title').textContent=l.length?`${hrs(sum(l))} ${rl} gelernt, Ø Verständnis ${fa(avg(l,'understanding'))}`:'Noch keine Daten in diesem Zeitraum';
   const ga=gradeAvg();
-  $('#s-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+(ga?tile(ga.w?'Ø Note (nach ECTS)':'Ø Note',n1.format(ga.v)):'')+tile('Einheiten',String(l.length))+tile('Ø Dauer',l.length?dur(sum(l)/l.length):'–')+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'');
+  let days=S.range==='all'?(l.length?dayDiff(l[l.length-1].date,today())+1:0):+S.range;
+  const wkAvg=days?sum(l)/Math.max(1,days/7):0;
+  $('#s-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+tile('Ø pro Woche',l.length?hrs(wkAvg):'–')+(ga?tile(ga.w?'Ø Note (nach ECTS)':'Ø Note',n1.format(ga.v)):'')+tile('Einheiten',String(l.length))+tile('Ø Dauer',l.length?dur(sum(l)/l.length):'–')+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'');
   const m0=monday(new Date()),wks=[];
   for(let i=11;i>=0;i--){const a=new Date(m0);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);wks.push({a:dstr(a),b:dstr(b),lab:a.getDate()+'.'+(a.getMonth()+1)+'.',cur:i===0})}
   wks.forEach(w=>{const x=all.filter(s=>s.date>=w.a&&s.date<w.b);w.min=sum(x);w.u=avg(x,'understanding');w.l=avg(x,'load');w.f=avg(x,'focus')});
@@ -579,7 +624,8 @@ $('#s-rates').innerHTML=RATES.map(r=>`<div data-wrap="${r.k}"><p class="sec-t">$
 $('#s-rates').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const g=b.closest('.seg'),on=b.getAttribute('aria-pressed')==='true';g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));if(!on)b.setAttribute('aria-pressed','true')});
 const getRate=k=>{const b=document.querySelector(`.seg[data-k="${k}"] [aria-pressed=true]`);return b?+b.dataset.v:null};
 const setRate=(k,v)=>document.querySelectorAll(`.seg[data-k="${k}"] button`).forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===v)));
-function loadDraft(modId,keep){$('#s-nextwrap').hidden=!S.mods.has(modId);$('#s-next').value=keep??(S.mods.get(modId)?.next||'')}
+let draftTodos=[];
+function loadDraft(modId,keep){$('#s-nextwrap').hidden=!S.mods.has(modId);draftTodos=keep?keep.map(x=>({...x})):todosOf(S.mods.get(modId)).map(x=>({...x}));mountList($('#s-next'),()=>draftTodos,l=>{draftTodos=l},'Wo machst du weiter? Was ist noch offen?');drawList($('#s-next'),true)}
 function openSess(p={}){
   rateQueue=false;
   if(!S.mods.size){toast('Leg zuerst ein Modul an');location.hash='#module';return}
@@ -596,14 +642,14 @@ function openSess(p={}){
   $('#s-start').dataset.auto=(!p.id&&!p.fromTimer&&p.start==null)?'1':'';
   $('#s-dlgtitle').textContent=p.id?'Bearbeiten':p.fromTimer?'Einheit abschließen':'Neue Einheit';
   $('#s-delwrap').hidden=!p.id;$('#s-discwrap').hidden=!p.fromTimer;
-  loadDraft($('#s-mod').value,p.draftNext);
+  loadDraft($('#s-mod').value,p.draftTodos);
   openSheet($('#sessDlg'));const sb=$('#sessDlg').querySelector('.sbody');sb.scrollTop=0;requestAnimationFrame(()=>{sb.scrollTop=0});
 }
 $('#s-mod').addEventListener('change',e=>loadDraft(e.target.value));
 // Manuell eingetragen: Beginn = jetzt minus Dauer, solange der Beginn nicht selbst geändert wurde
 $('#s-min').addEventListener('input',()=>{const st=$('#s-start');if(st.dataset.auto!=='1'||$('#s-date').value!==today())return;const m=Math.round(+$('#s-min').value)||0;const d=new Date(Date.now()-m*60000);if(dstr(d)===today())st.value=pad(d.getHours())+':'+pad(d.getMinutes())});
 $('#s-start').addEventListener('input',e=>{e.target.dataset.auto=''});
-function readSess(){const o={id:$('#s-id').value,fromTimer:$('#s-from').value,createdAt:+$('#s-created').value||0,mod:$('#s-mod').value,date:$('#s-date').value,start:$('#s-start').value,minutes:Math.round(+$('#s-min').value)||0,topic:$('#s-topic').value.trim(),method:$('#s-method').value,note:$('#s-note').value.trim(),draftNext:$('#s-next').value};for(const r of RATES)o[r.k]=getRate(r.k);return o}
+function readSess(){const o={id:$('#s-id').value,fromTimer:$('#s-from').value,createdAt:+$('#s-created').value||0,mod:$('#s-mod').value,date:$('#s-date').value,start:$('#s-start').value,minutes:Math.round(+$('#s-min').value)||0,topic:$('#s-topic').value.trim(),method:$('#s-method').value,note:$('#s-note').value.trim(),draftTodos};for(const r of RATES)o[r.k]=getRate(r.k);return o}
 $('#sessForm').addEventListener('submit',e=>{
   e.preventDefault();
   const v=readSess(),err=$('#s-err');
@@ -617,7 +663,8 @@ $('#sessForm').addEventListener('submit',e=>{
   if(miss.length)return bad('Bitte bewerte noch: '+miss.join(' und ')+'.');
   const s={id:v.id||uid('s'),moduleId:v.mod,date:v.date,start:v.start,minutes:v.minutes,topic:v.topic,method:v.method,understanding:v.understanding,load:v.load,focus:v.focus,note:v.note,createdAt:v.createdAt||Date.now(),updatedAt:Date.now()};
   put.sess(s);
-  const m=S.mods.get(v.mod);if(m&&(m.next||'')!==v.draftNext)put.mod({...m,next:v.draftNext});
+  const pend=document.activeElement;if(pend&&pend.classList.contains('tadd')&&pend.value.trim())draftTodos=[...draftTodos,{id:uid('t'),text:pend.value.trim()}];
+  const m=S.mods.get(v.mod);if(m&&JSON.stringify(todosOf(m))!==JSON.stringify(draftTodos))put.mod({...m,todos:draftTodos,next:''});
   if(v.fromTimer)put.timer({...DEF_T,mod:v.mod});
   closeSheet($('#sessDlg'));
   if(rateQueue&&v.id){const u=unrated();if(u.length){toast(`Gesichert · noch ${u.length} ohne Bewertung`);setTimeout(()=>{openSess({...u[0],mod:u[0].moduleId});rateQueue=true},reduced?0:450)}else{rateQueue=false;toast('Alle Lerneinheiten sind bewertet')}}
@@ -749,7 +796,7 @@ $('#imp-go').addEventListener('click',()=>{
     if(!date||!minutes||!mn){bad.push(i+1);return}
     const parts=mn.split(/\s+[–-]\s+/);const code=parts.length>1?parts[0].trim():'',nm=parts.length>1?parts.slice(1).join(' – ').trim():mn;
     let m=byName.get(mn.toLowerCase())||(code&&(byName.get(code.toLowerCase())||byName.get(nm.toLowerCase())));
-    if(!m){m={id:uid('m'),name:nm,short:code,ects:null,exam:'',color:COLORS[S.mods.size%COLORS.length],next:'',createdAt:Date.now()};put.mod(m);byName.set(mn.toLowerCase(),m);if(code)byName.set(code.toLowerCase(),m);byName.set(nm.toLowerCase(),m);newMods++}
+    if(!m){m={id:uid('m'),name:nm,short:code,ects:null,exam:'',color:COLORS[S.mods.size%COLORS.length],todos:[],createdAt:Date.now()};put.mod(m);byName.set(mn.toLowerCase(),m);if(code)byName.set(code.toLowerCase(),m);byName.set(nm.toLowerCase(),m);newMods++}
     const meth=(c[5]||'').trim(),st=c[1]||'';
     const ns={id:uid('s'),moduleId:m.id,date,start:/^\d{1,2}:\d{2}$/.test(st)?pad(+st.split(':')[0])+':'+st.split(':')[1]:'',minutes,topic:c[4]||'',method:M().find(x=>x.toLowerCase()===meth.toLowerCase())||meth,understanding:parseRate(c[6]),load:parseRate(c[7]),focus:parseRate(c[8]),note:c[9]||'',createdAt:Date.now()+i,updatedAt:Date.now()};
     if(seen.has(key(ns))){dup++;return}seen.add(key(ns));put.sess(ns);ok++;

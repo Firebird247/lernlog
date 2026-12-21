@@ -22,4 +22,4 @@ Ist eine Sicherung fällig (Standard: alle 4 Wochen, einstellbar), erscheint auf
 Wiederherstellen über **Aus Sicherung wiederherstellen**.
 
 ## Updates
-Neue `index.html` hochladen und in `sw.js` die `VERSION` hochzählen (aktuell `lernlog-v4`). Die Daten auf dem iPhone bleiben erhalten.
+Neue `index.html` hochladen und in `sw.js` die `VERSION` hochzählen (aktuell `lernlog-v5`). Die Daten auf dem iPhone bleiben erhalten.
