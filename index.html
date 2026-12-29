@@ -357,6 +357,7 @@ const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pdate=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 const today=()=>dstr(new Date());
 const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
+const ng=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2});
 const n1=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const hrs=min=>nf.format(min/60)+' h';
 const dur=min=>{min=Math.round(min);return min<60?min+' Min.':Math.floor(min/60)+' h'+(min%60?' '+(min%60)+' Min.':'')};
@@ -382,7 +383,7 @@ const LS='lernlog-v1';
 
 const setStatus=t=>{$('#status').textContent=t};
 const fail=e=>toast('Speichern hat nicht geklappt: '+(e?.message||e));
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({mods:[...S.mods.values()],sess:[...S.sess.values()],timer:S.timer,set:S.set}))}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({mods:[...S.mods.values()],sess:[...S.sess.values()],timer:S.timer,set:S.set}))}catch(e){toast('Speichern hat nicht geklappt, der Speicher ist voll oder gesperrt. Erstelle bitte gleich eine Sicherung.')}}
 const put={
   mod(m){S.mods.set(m.id,m);if(!quiet)render();if(db)db.doc(base+'modules/'+m.id).set(m).catch(fail);else lsSave()},
   delMod(id){S.mods.delete(id);if(!quiet)render();if(db)db.doc(base+'modules/'+id).delete().catch(fail);else lsSave()},
@@ -395,6 +396,8 @@ const put={
 let toastT;
 function toast(text,undo){
   const el=$('#toast');clearTimeout(toastT);
+  // Hinweis ins offene Fenster hängen, sonst liegt er dahinter und „Widerrufen“ ist nicht antippbar
+  (document.querySelector('dialog.sheet.in')||document.body).append(el);
   el.innerHTML='<div><span></span>'+(undo?'<button type="button">Widerrufen</button>':'')+'</div>';
   el.querySelector('span').textContent=text;
   if(undo)el.querySelector('button').onclick=()=>{undo();el.innerHTML=''};
@@ -509,7 +512,7 @@ function renderModules(){
   if(!ms.length){$('#m-list').innerHTML='<div class="empty">Tippe oben auf +, um dein erstes Modul mit Kürzel anzulegen.</div>';return}
   const row=m=>{const l=all.filter(s=>s.moduleId===m.id),nx=m.done?'':firstItem(m),ex=examInfo(m);
     const bits=[m.short?m.name:'',hrs(sum(l)),nx?'Als Nächstes: '+nx:''].filter(Boolean);
-    return `<a class="cell ind press" href="#modul-${esc(m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(label(m))}</b><small>${esc(bits.join(' · '))}${ex&&ex.d>=0?` · <span class="${ex.soon?'exam-soon':''}">${esc(ex.text)}</span>`:''}</small></span>${m.done&&typeof m.grade==='number'?`<span class="grade">${esc(n1.format(m.grade))}</span>`:''}${chev}</a>`};
+    return `<a class="cell ind press" href="#modul-${esc(m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(label(m))}</b><small>${esc(bits.join(' · '))}${ex&&ex.d>=0?` · <span class="${ex.soon?'exam-soon':''}">${esc(ex.text)}</span>`:''}</small></span>${m.done&&typeof m.grade==='number'?`<span class="grade">${esc(ng.format(m.grade))}</span>`:''}${chev}</a>`};
   const act=ms.filter(m=>!m.done),dn=ms.filter(m=>m.done),ga=gradeAvg();
   $('#m-list').hidden=!act.length;
   $('#m-list').innerHTML=act.map(row).join('');
@@ -522,7 +525,7 @@ function renderDetail(){
   const ex=examInfo(m);
   $('#d-sub').innerHTML=esc([m.short?m.name:'',m.ects?nf.format(m.ects)+' ECTS':''].filter(Boolean).join(' · '))+(m.done?`<br><span style="color:var(--tint);font-weight:500">Abgeschlossen${m.doneAt?' am '+esc(new Date(m.doneAt).toLocaleDateString('de-DE')):''}</span>${m.gradeNote?'<br>'+esc(m.gradeNote):''}`:'')+(ex?`<br><span class="${ex.soon?'exam-soon':''}">${esc(ex.text)} (${esc(pdate(m.exam).toLocaleDateString('de-DE'))})</span>`:'');
   const l=sessList().filter(s=>s.moduleId===id);
-  $('#d-kpis').innerHTML=(m.done&&typeof m.grade==='number'?tile('Modulnote',n1.format(m.grade),true):'')+tile('Lernzeit',hrs(sum(l)),!(m.done&&typeof m.grade==='number'))+tile('Einheiten',String(l.length))+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'')+(m.ects?tile('Stunden je ECTS',nf.format(sum(l)/60/m.ects)):'');
+  $('#d-kpis').innerHTML=(m.done&&typeof m.grade==='number'?tile('Modulnote',ng.format(m.grade),true):'')+tile('Lernzeit',hrs(sum(l)),!(m.done&&typeof m.grade==='number'))+tile('Einheiten',String(l.length))+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'')+(m.ects?tile('Stunden je ECTS',nf.format(sum(l)/60/m.ects)):'');
   mountList($('#d-next'),...liveList(id),'z. B. Aufgabe 3.4 rechnen, Buch S. 112–130 lesen');$('#d-nextwrap').hidden=!!m.done;$('#d-close').textContent=m.done?'Abschluss bearbeiten':'Modul abschließen';
   $('#d-list').innerHTML=sessRows(l,false,'Noch keine Lerneinheiten in diesem Modul.');
 }
@@ -553,7 +556,7 @@ function renderStats(){
 }
 
 /* ---------- module selects ---------- */
-let modSig='';
+let modSig=null;
 function fillModSelects(){
   const ms=mods(),sig=ms.map(m=>m.id+m.name+m.short+!!m.done).join('|');
   if(sig===modSig)return;modSig=sig;
@@ -579,10 +582,14 @@ function renderTimer(){
   document.title=t.run?fmtClock(el).replace(/,\d$/,'')+' · Lernlog':'Lernlog Studium';
 }
 setInterval(()=>{if(S.timer.run)renderTimer()},100);
+// Bleibt die App über Mitternacht offen: „Heute“ und „Diese Woche“ neu berechnen
+let shownDay=today();
+const checkDay=()=>{if(document.visibilityState==='visible'&&shownDay!==today()){shownDay=today();render()}};
+document.addEventListener('visibilitychange',checkDay);setInterval(checkDay,30000);
 $('#t-start').addEventListener('click',()=>{
   const t=S.timer,now=Date.now();
   if(t.run)put.timer({...t,run:false,acc:t.acc+(now-t.t0),t0:null});
-  else{if(!S.mods.size){location.hash='#module';toast('Leg zuerst ein Modul an');return}put.timer({...t,run:true,t0:now,start:t.start||now,mod:$('#t-mod').value||t.mod})}
+  else{if(!S.mods.size){location.hash='#module';toast('Leg zuerst ein Modul an');return}put.timer({...t,run:true,t0:now,start:t.start||now,mod:$('#t-mod').value||(t.acc?t.mod:'')})}
 });
 $('#t-mod').addEventListener('change',e=>put.timer({...S.timer,mod:e.target.value}));
 $('#t-stop').addEventListener('click',()=>{
@@ -595,11 +602,14 @@ $('#t-reset').addEventListener('click',()=>{const old={...S.timer};if(old.run)ol
 $('#t-manual').addEventListener('click',()=>openSess({mod:$('#t-mod').value}));
 
 /* ---------- sheets ---------- */
-function openSheet(d){if(!d.open){d.showModal();d.querySelector('[data-close]')?.focus({preventScroll:true})}d.style.transform='';d.classList.remove('in');d.getBoundingClientRect();requestAnimationFrame(()=>d.classList.add('in'))}
+const SNAP=new WeakMap(),snap=d=>JSON.stringify(d.id==='sessDlg'?readSess():readMod());
+// Schließen durch Abbrechen, Wegwischen oder Tippen daneben: bei ungesicherten Eingaben nachfragen
+function leaveSheet(d){document.activeElement?.blur();if(snap(d)===SNAP.get(d))return closeSheet(d);ask('Eingaben verwerfen?',d.id==='sessDlg'&&$('#s-from').value?'Was du hier eingetragen hast, geht verloren. Die Zeit der Stoppuhr bleibt erhalten.':'Was du hier geändert hast, geht verloren.',()=>closeSheet(d),'Verwerfen')}
+function openSheet(d){if(!d.open){d.showModal();d.querySelector('[data-close]')?.focus({preventScroll:true})}SNAP.set(d,snap(d));d.style.transform='';d.classList.remove('in');d.getBoundingClientRect();requestAnimationFrame(()=>d.classList.add('in'))}
 function closeSheet(d){if(!d.open)return;d.style.transition='';d.style.transform='';d.classList.remove('in');setTimeout(()=>{d.close()},reduced?0:380)}
 for(const d of document.querySelectorAll('dialog')){
-  d.addEventListener('cancel',e=>{e.preventDefault();d.classList.contains('sheet')?closeSheet(d):d.close()});
-  d.addEventListener('click',e=>{if(e.target===d)d.classList.contains('sheet')?closeSheet(d):d.close()});
+  d.addEventListener('cancel',e=>{e.preventDefault();d.classList.contains('sheet')?leaveSheet(d):d.close()});
+  d.addEventListener('click',e=>{if(e.target===d)d.classList.contains('sheet')?leaveSheet(d):d.close()});
 }
 // drag to dismiss: 1:1 tracking, momentum projection on release
 for(const h of document.querySelectorAll('[data-drag]')){
@@ -608,12 +618,12 @@ for(const h of document.querySelectorAll('[data-drag]')){
   h.addEventListener('pointermove',e=>{if(y0==null)return;let dy=e.clientY-y0;if(dy<0)dy=-(Math.abs(dy)*60/(60+Math.abs(dy)));d.style.transform=`translateY(${dy}px)`;hist.push({y:e.clientY,t:e.timeStamp});if(hist.length>5)hist.shift()});
   const end=e=>{if(y0==null)return;const dy=e.clientY-y0;const a=hist[0],b=hist[hist.length-1];const v=b.t>a.t?(b.y-a.y)/(b.t-a.t)*1000:0;y0=null;
     const proj=dy+(v/1000)*.99/(1-.99);d.style.transition='';
-    if(dy>0&&proj>d.offsetHeight*.35){d.style.transform='';closeSheet(d)}else d.style.transform=''};
+    if(dy>0&&proj>d.offsetHeight*.35){d.style.transform='';leaveSheet(d)}else d.style.transform=''};
   h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('#l-rate')){const u=unrated()[0];if(u){openSess({...u,mod:u.moduleId});rateQueue=true}return}
-  const c=e.target.closest('[data-close]');if(c){const d=c.closest('dialog');d.classList.contains('sheet')?closeSheet(d):d.close();return}
+  const c=e.target.closest('[data-close]');if(c){const d=c.closest('dialog');d.classList.contains('sheet')?leaveSheet(d):d.close();return}
   const ed=e.target.closest('[data-edit]');if(ed){const s=S.sess.get(ed.dataset.edit);if(s)openSess({...s,mod:s.moduleId})}
 });
 
@@ -647,11 +657,12 @@ function openSess(p={}){
 }
 $('#s-mod').addEventListener('change',e=>loadDraft(e.target.value));
 // Manuell eingetragen: Beginn = jetzt minus Dauer, solange der Beginn nicht selbst geändert wurde
-$('#s-min').addEventListener('input',()=>{const st=$('#s-start');if(st.dataset.auto!=='1'||$('#s-date').value!==today())return;const m=Math.round(+$('#s-min').value)||0;const d=new Date(Date.now()-m*60000);if(dstr(d)===today())st.value=pad(d.getHours())+':'+pad(d.getMinutes())});
+$('#s-min').addEventListener('input',()=>{const st=$('#s-start');if(st.dataset.auto!=='1')return;const m=Math.round(+$('#s-min').value)||0;const d=new Date(Date.now()-m*60000);if(m>1440)return;$('#s-date').value=dstr(d);st.value=pad(d.getHours())+':'+pad(d.getMinutes())});
+$('#s-date').addEventListener('input',()=>{$('#s-start').dataset.auto=''});
 $('#s-start').addEventListener('input',e=>{e.target.dataset.auto=''});
 function readSess(){const o={id:$('#s-id').value,fromTimer:$('#s-from').value,createdAt:+$('#s-created').value||0,mod:$('#s-mod').value,date:$('#s-date').value,start:$('#s-start').value,minutes:Math.round(+$('#s-min').value)||0,topic:$('#s-topic').value.trim(),method:$('#s-method').value,note:$('#s-note').value.trim(),draftTodos};for(const r of RATES)o[r.k]=getRate(r.k);return o}
 $('#sessForm').addEventListener('submit',e=>{
-  e.preventDefault();
+  e.preventDefault();document.activeElement?.blur();
   const v=readSess(),err=$('#s-err');
   const bad=m=>{err.textContent=m;err.scrollIntoView({block:'center',behavior:reduced?'auto':'smooth'})};
   if(!v.mod)return bad('Bitte wähle ein Modul.');
@@ -663,7 +674,6 @@ $('#sessForm').addEventListener('submit',e=>{
   if(miss.length)return bad('Bitte bewerte noch: '+miss.join(' und ')+'.');
   const s={id:v.id||uid('s'),moduleId:v.mod,date:v.date,start:v.start,minutes:v.minutes,topic:v.topic,method:v.method,understanding:v.understanding,load:v.load,focus:v.focus,note:v.note,createdAt:v.createdAt||Date.now(),updatedAt:Date.now()};
   put.sess(s);
-  const pend=document.activeElement;if(pend&&pend.classList.contains('tadd')&&pend.value.trim())draftTodos=[...draftTodos,{id:uid('t'),text:pend.value.trim()}];
   const m=S.mods.get(v.mod);if(m&&JSON.stringify(todosOf(m))!==JSON.stringify(draftTodos))put.mod({...m,todos:draftTodos,next:''});
   if(v.fromTimer)put.timer({...DEF_T,mod:v.mod});
   closeSheet($('#sessDlg'));
@@ -681,7 +691,7 @@ $('#m-done').addEventListener('change',e=>{$('#m-donebox').hidden=!e.target.chec
 $('#m-colors').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)setColor(b.dataset.c)});
 function openMod(m={}){
   $('#m-id').value=m.id||'';$('#m-name').value=m.name||'';$('#m-short').value=m.short||'';$('#m-ects').value=m.ects??'';$('#m-exam').value=m.exam||'';
-  $('#m-done').checked=!!m.done;$('#m-grade').value=m.grade!=null?n1.format(m.grade):'';$('#m-gnote').value=m.gradeNote||'';$('#m-donebox').hidden=!m.done;
+  $('#m-done').checked=!!m.done;$('#m-grade').value=m.grade!=null?ng.format(m.grade):'';$('#m-gnote').value=m.gradeNote||'';$('#m-donebox').hidden=!m.done;
   setColor(m.color||COLORS[S.mods.size%COLORS.length]);$('#m-err').textContent='';
   $('#m-dlgtitle').textContent=m.id?'Modul bearbeiten':'Neues Modul';
   openSheet($('#modDlg'));
@@ -696,7 +706,7 @@ $('#modForm').addEventListener('submit',e=>{
   const m={...(old||{}),...rest,grade:v.done?grade:null,gradeNote:v.done?v.gradeNote:(old?.gradeNote||''),doneAt:v.done?(old?.doneAt||Date.now()):null,id:v.id||uid('m'),createdAt:old?.createdAt||Date.now()};
   put.mod(m);
   if(m.done&&S.timer.mod===m.id&&!S.timer.run&&!S.timer.acc)put.timer({...DEF_T});
-  closeSheet($('#modDlg'));toast(!old?'Modul angelegt':m.done&&!old.done?'Modul abgeschlossen'+(grade?` · Note ${n1.format(grade)}`:''):'Modul gesichert');
+  closeSheet($('#modDlg'));toast(!old?'Modul angelegt':m.done&&!old.done?'Modul abgeschlossen'+(grade?` · Note ${ng.format(grade)}`:''):'Modul gesichert');
 });
 $('#m-new').addEventListener('click',()=>openMod());
 $('#d-close').addEventListener('click',()=>{const m=S.mods.get(location.hash.slice(7));if(!m)return;openMod({...m,done:true});setTimeout(()=>{$('#m-done').closest('.group').scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'})},reduced?0:420)});
@@ -711,7 +721,7 @@ $('#d-del').addEventListener('click',()=>{
   ask(`„${label(m)}“ löschen?`,l.length?`Auch ${l.length} Lerneinheiten (${hrs(sum(l))}) und die Notiz „Als Nächstes“ werden gelöscht. Das lässt sich nicht widerrufen.`:'Das Modul und seine Notiz „Als Nächstes“ werden gelöscht.',()=>{l.forEach(s=>put.delSess(s.id));put.delMod(id);if(S.timer.mod===id)put.timer({...DEF_T});location.hash='#module';toast('Modul gelöscht')});
 });
 $('#s-range').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.range=b.dataset.r;renderStats()}});
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{document.activeElement?.blur();render();scrollTo(0,0)});
 
 /* ---------- Einstellungen ---------- */
 function renderSettings(){
@@ -764,8 +774,8 @@ $('#b-load').addEventListener('change',async e=>{
   if(!d||d.app!=='lernlog'||!Array.isArray(d.sess)||!Array.isArray(d.mods)){toast('Die Datei ist keine Lernlog-Sicherung');return}
   ask('Sicherung wiederherstellen?',`${d.mods.length} Module und ${d.sess.length} Lerneinheiten vom ${new Date(d.exported).toLocaleDateString('de-DE')} ersetzen den aktuellen Stand (${S.mods.size} Module, ${S.sess.size} Einheiten).`,()=>{
     const old={mods:[...S.mods.values()],sess:[...S.sess.values()],set:S.set,timer:S.timer};
-    const load=x=>{S.mods=new Map(x.mods.map(m=>[m.id,m]));S.sess=new Map(x.sess.map(s=>[s.id,s]));S.set={...DEF_SET,...x.set};S.timer={...DEF_T,...x.timer};modSig='';lsSave();fillMethods();render()};
-    load(d);toast('Sicherung wiederhergestellt',()=>load(old));
+    const load=x=>{S.mods=new Map(x.mods.map(m=>[m.id,m]));S.sess=new Map(x.sess.map(s=>[s.id,s]));S.set={...DEF_SET,...x.set};S.timer={...DEF_T,...x.timer};modSig=null;lsSave();fillMethods();render()};
+    load({...d,timer:S.timer});toast('Sicherung wiederhergestellt',()=>load(old));
   },'Ersetzen');
 });
 showBackupInfo();
@@ -777,23 +787,24 @@ $('#csv-copy').addEventListener('click',async()=>{
   const rows=sessList().reverse().map(s=>{const[y,m,d]=s.date.split('-');return[`${d}.${m}.${y}`,s.start,modOf(s.moduleId).name,s.minutes,s.topic,s.method,s.understanding,s.load,s.focus,s.note].map(csvCell).join(';')});
   try{await navigator.clipboard.writeText([head.join(';'),...rows].join('\n'));toast(rows.length+' Einträge kopiert')}catch(e){toast('Kopieren wurde blockiert')}
 });
-function parseDate(s){s=s.trim();let m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(+m[2])+'-'+pad(+m[1])}m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);return m?m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]):null}
+function parseDate(s){s=s.trim();let m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);let r=null;if(m){let y=+m[3];if(y<100)y+=2000;r=y+'-'+pad(+m[2])+'-'+pad(+m[1])}else{m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)r=m[1]+'-'+pad(+m[2])+'-'+pad(+m[3])}return r&&dstr(pdate(r))===r?r:null}
 function parseMin(s){s=String(s||'').trim().replace(',','.');const m=s.match(/^(\d+):(\d{1,2})$/);if(m)return +m[1]*60+ +m[2];const n=parseFloat(s);return n>0?Math.round(n):0}
 const parseRate=s=>{const n=parseInt(s,10);return n>=1&&n<=5?n:null};
-function splitLine(line,sep){const out=[];let cur='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(q){if(c==='"'&&line[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===sep){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(x=>x.trim())}
+// Liest alle Zeilen auf einmal, damit Notizen mit Zeilenumbruch (in Anführungszeichen) zusammenbleiben
+function splitRows(txt,sep){const rows=[];let out=[],cur='',q=false;const cell=()=>{out.push(cur.trim());cur=''},row=()=>{cell();if(out.some(Boolean))rows.push(out);out=[]};for(let i=0;i<txt.length;i++){const c=txt[i];if(q){if(c==='"'&&txt[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"'&&!cur.trim()){cur='';q=true}else if(c===sep)cell();else if(c==='\n')row();else if(c!=='\r')cur+=c}row();return rows}
 $('#imp-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{let t=await f.text();t=t.replace(/^\uFEFF/,'');$('#imp-text').value=t;$('#data-msg').textContent=`„${f.name}“ geladen: ${t.split(/\r?\n/).filter(x=>x.trim()).length} Zeilen. Tippe auf Importieren.`}catch(err){$('#data-msg').textContent='Die Datei konnte nicht gelesen werden.'}e.target.value=''});
 $('#imp-go').addEventListener('click',()=>{
   const txt=$('#imp-text').value.trim(),msg=$('#data-msg');if(!txt){msg.textContent='Bitte zuerst Zeilen einfügen.';return}
-  const lines=txt.split(/\r?\n/).filter(x=>x.trim());const sep=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':',';
+  const l0=txt.split(/\r?\n/)[0],sep=l0.includes('\t')?'\t':l0.includes(';')?';':',',lines=splitRows(txt,sep);
   const byName=new Map(mods().map(m=>[m.name.toLowerCase(),m]).concat(mods().filter(m=>m.short).map(m=>[m.short.toLowerCase(),m])));
   let ok=0,newMods=0,dup=0;const bad=[];
   const key=s=>[s.moduleId,s.date,s.start||'',s.minutes,(s.topic||'').toLowerCase()].join('|');
   const seen=new Set([...S.sess.values()].map(key));
   quiet=true;
-  lines.forEach((ln,i)=>{
-    const c=splitLine(ln,sep);if(i===0&&/datum/i.test(c[0]))return;
+  lines.forEach((c,i)=>{
+    if(i===0&&/datum/i.test(c[0]))return;
     const date=parseDate(c[0]||''),minutes=parseMin(c[3]),mn=(c[2]||'').trim();
-    if(!date||!minutes||!mn){bad.push(i+1);return}
+    if(!date||date>today()||!minutes||minutes>1440||!mn){bad.push(i+1);return}
     const parts=mn.split(/\s+[–-]\s+/);const code=parts.length>1?parts[0].trim():'',nm=parts.length>1?parts.slice(1).join(' – ').trim():mn;
     let m=byName.get(mn.toLowerCase())||(code&&(byName.get(code.toLowerCase())||byName.get(nm.toLowerCase())));
     if(!m){m={id:uid('m'),name:nm,short:code,ects:null,exam:'',color:COLORS[S.mods.size%COLORS.length],todos:[],createdAt:Date.now()};put.mod(m);byName.set(mn.toLowerCase(),m);if(code)byName.set(code.toLowerCase(),m);byName.set(nm.toLowerCase(),m);newMods++}
@@ -802,14 +813,14 @@ $('#imp-go').addEventListener('click',()=>{
     if(seen.has(key(ns))){dup++;return}seen.add(key(ns));put.sess(ns);ok++;
   });
   quiet=false;if(db)render();else{lsSave();render()}
-  msg.textContent=`${ok} Lerneinheiten importiert`+(newMods?`, ${newMods} Module neu angelegt`:'')+(dup?`, ${dup} schon vorhandene übersprungen`:'')+(bad.length?`. Nicht lesbar: Zeile ${bad.slice(0,8).join(', ')}${bad.length>8?' …':''}`:'.');
+  msg.textContent=`${ok} Lerneinheiten importiert`+(newMods?`, ${newMods} Module neu angelegt`:'')+(dup?`, ${dup} schon vorhandene übersprungen`:'')+(bad.length?`. Nicht übernommen, bitte Datum, Dauer und Modul prüfen: Zeile ${bad.slice(0,8).join(', ')}${bad.length>8?' …':''}`:'.');
   if(ok)$('#imp-text').value='';
 });
 addEventListener('claude:export',e=>e.detail.setRows('#s-all',sessList().map(s=>({Datum:s.date,Start:s.start||'',Modul:modOf(s.moduleId).name,Minuten:String(s.minutes),Thema:s.topic||'',Methode:s.method||'',Verständnis:String(s.understanding??''),Belastung:String(s.load??''),Konzentration:String(s.focus??''),'Was gelernt':s.note||''}))));
 
 /* ---------- storage ---------- */
 function startLocal(){
-  try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){S.mods=new Map((d.mods||[]).map(m=>[m.id,m]));S.sess=new Map((d.sess||[]).map(s=>[s.id,s]));S.timer={...DEF_T,...d.timer};S.set={...DEF_SET,...d.set}}}catch(e){}fillMethods();
+  let raw=null;try{raw=localStorage.getItem(LS);const d=JSON.parse(raw||'null');if(d){S.mods=new Map((d.mods||[]).map(m=>[m.id,m]));S.sess=new Map((d.sess||[]).map(s=>[s.id,s]));S.timer={...DEF_T,...d.timer};S.set={...DEF_SET,...d.set}}}catch(e){if(raw){try{localStorage.setItem(LS+'-defekt',raw)}catch(_){}toast('Die gespeicherten Daten sind beschädigt. Stelle bitte deine letzte Sicherung wieder her.')}}fillMethods();
   S.ready=true;setStatus('');render();applyPending();try{navigator.storage?.persist?.()}catch(e){}
 }
 function startDb(){
