@@ -158,7 +158,7 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
 .card h3{font-size:15px;font-weight:600;margin:0}.card .foot{margin:2px 0 0}
 .weeks{display:flex;align-items:flex-end;gap:5px;height:170px;padding-top:22px}
 .wk{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:var(--sec)}
-.wk i{display:block;width:100%;max-width:28px;background:var(--blue);border-radius:5px;min-height:3px;opacity:.85}
+.wk i{display:block;flex:none;width:100%;max-width:28px;background:var(--blue);border-radius:5px;min-height:3px;opacity:.85}
 .wk.cur i{background:var(--tint);opacity:1}.wk b{color:var(--ink);font-size:11px;font-weight:600}
 .hbar{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
 .hbar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -541,7 +541,7 @@ function renderStats(){
   const w8=wks.slice(-8);const cellQ=v=>v==null?'<b>·</b>':`<b class="q${Math.round(v)}">${n1.format(v)}</b>`;
   $('#s-mood').innerHTML='<div class="mood"><span></span>'+w8.map(w=>`<span>${w.lab}</span>`).join('')+'<span style="text-align:start">Verständnis</span>'+w8.map(w=>cellQ(w.u)).join('')+'<span style="text-align:start">Belastung</span>'+w8.map(w=>cellQ(w.l)).join('')+(focusOn()?'<span style="text-align:start">Konzentr.</span>'+w8.map(w=>cellQ(w.f)).join(''):'')+'</div>';
   const mx=Math.max(60,...wks.map(w=>w.min));
-  $('#s-weeks').innerHTML=wks.map(w=>`<div class="wk${w.cur?' cur':''}" title="Woche ab ${w.lab}: ${hrs(w.min)}"><b>${w.min?nf.format(w.min/60):''}</b><i style="height:${(w.min/mx*100).toFixed(1)}%"></i><span>${w.lab}</span></div>`).join('');
+  $('#s-weeks').innerHTML=wks.map(w=>`<div class="wk${w.cur?' cur':''}" title="Woche ab ${w.lab}: ${hrs(w.min)}"><b>${w.min?nf.format(w.min/60):''}</b><i style="height:calc((100% - 40px)*${(w.min/mx).toFixed(4)})"></i><span>${w.lab}</span></div>`).join('');
   const rows=mods().map(m=>{const x=l.filter(s=>s.moduleId===m.id);return{m,min:sum(x),n:x.length,u:avg(x,'understanding'),lo:avg(x,'load'),f:avg(x,'focus')}});
   const mmx=Math.max(1,...rows.map(r=>r.min));
   $('#s-modbars').innerHTML=rows.some(r=>r.min)?[...rows].filter(r=>r.min).sort((a,b)=>b.min-a.min).map(r=>`<div class="hbar"><span>${esc(label(r.m))}</span><span class="tr"><i style="width:${(r.min/mmx*100).toFixed(1)}%;background:${esc(r.m.color)}"></i></span><em>${hrs(r.min)}</em></div>`).join(''):'<p class="foot" style="margin:6px 0">Noch keine Einträge.</p>';
