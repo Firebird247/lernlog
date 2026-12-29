@@ -181,12 +181,12 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
   <div class="stack2" style="margin-top:10px">
     <div class="card"><h3>Stunden pro Woche</h3><p class="foot">Letzte 12 Wochen, die aktuelle in Grün</p><div class="weeks" id="s-weeks"></div></div>
     <div class="card"><h3>Zeit pro Modul</h3><div id="s-modbars" style="margin-top:6px"></div></div>
-    <div class="card"><h3>Verständnis und Belastung pro Woche</h3><p class="foot">Letzte 8 Wochen, Durchschnitt von 1 schlecht bis 5 gut</p><div id="s-mood" style="margin-top:10px"></div></div>
+    <div class="card"><h3>Verständnis und Entspanntheit pro Woche</h3><p class="foot">Letzte 8 Wochen, Durchschnitt von 1 schlecht bis 5 gut</p><div id="s-mood" style="margin-top:10px"></div></div>
     <div class="card"><h3>Lernmethoden</h3><p class="foot">Zeit je Methode und Ø Verständnis dabei</p><div id="s-methods" style="margin-top:6px"></div></div>
   </div>
   <div class="sh"><h2>Durchschnitt pro Modul</h2></div>
   <div class="group" id="s-modrows"></div>
-  <p class="foot">V Verständnis · B Belastung · K Konzentration, jeweils 1 schlecht bis 5 gut</p>
+  <p class="foot">V Verständnis · E Entspanntheit · K Konzentration, jeweils 1 schlecht bis 5 gut</p>
   <div class="sh"><h2>Alle Lerneinheiten</h2></div>
   <div class="group" id="s-all"></div>
 
@@ -217,7 +217,7 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
   <div class="group">
     <label class="cell"><span>Konzentration abfragen</span><input type="checkbox" class="switch" id="e-focus" role="switch"></label>
   </div>
-  <p class="foot">Verständnis und Belastung werden immer abgefragt, jeweils von 1 (schlecht) bis 5 (gut).</p>
+  <p class="foot">Verständnis und Entspanntheit werden immer abgefragt, jeweils von 1 (schlecht) bis 5 (gut).</p>
   <div class="sh"><h2>Lernmethoden</h2><button class="linkbtn" id="e-mreset" type="button">Standard</button></div>
   <textarea class="next" id="e-methods" aria-label="Lernmethoden, eine pro Zeile"></textarea>
   <p class="foot">Eine Methode pro Zeile. Erscheint als Auswahl beim Eintragen und in der Statistik.</p>
@@ -225,7 +225,7 @@ button{cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid
   <div class="group">
     <button class="cell press" id="csv-copy" type="button" style="color:var(--tint)">Alle Einträge als CSV kopieren</button>
     <details class="cell col"><summary style="cursor:pointer;color:var(--tint);min-height:30px;display:flex;align-items:center">Bestehende Liste importieren</summary>
-      <p class="foot" style="margin:0">Eine Lerneinheit pro Zeile, getrennt durch Semikolon oder Tabulator (direkt aus Excel kopiert geht auch). Spalten: <b>Datum; Start; Modul; Minuten; Thema; Methode; Verständnis; Belastung; Konzentration; Notiz</b>. Datum als 14.11.2026, Minuten als 90 oder 1:30. Unbekannte Module werden angelegt, als Modul geht auch „Kürzel – Name“, z. B. „MA1 – Mathematik 1“.</p>
+      <p class="foot" style="margin:0">Eine Lerneinheit pro Zeile, getrennt durch Semikolon oder Tabulator (direkt aus Excel kopiert geht auch). Spalten: <b>Datum; Start; Modul; Minuten; Thema; Methode; Verständnis; Entspanntheit; Konzentration; Notiz</b>. Datum als 14.11.2026, Minuten als 90 oder 1:30. Unbekannte Module werden angelegt, als Modul geht auch „Kürzel – Name“, z. B. „MA1 – Mathematik 1“.</p>
       <textarea id="imp-text" placeholder="14.11.2026;19:30;Mathe 1;90;Integralrechnung;Übungsaufgaben;3;2;4;"></textarea>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><label class="pbtn press" style="background:var(--fill);color:var(--tint);cursor:pointer">Datei auswählen<input type="file" id="imp-file" accept=".csv,.txt,text/csv,text/plain" hidden></label><button class="pbtn press" id="imp-go" type="button" style="flex:1">Importieren</button></div>
     </details>
@@ -300,12 +300,12 @@ dialog.alert{border:0;padding:0;width:min(290px,calc(100vw - 48px));border-radiu
         <label class="cell"><span>Beginn</span><input type="time" id="s-start"></label>
         <label class="cell"><span>Dauer (Min.)</span><input type="number" id="s-min" min="1" step="1" inputmode="numeric" placeholder="0"></label>
       </div>
+      <div id="s-rates" style="display:grid;gap:18px"></div>
       <div><p class="sec-t">Inhalt</p><div class="group">
         <label class="cell"><span>Thema</span><input id="s-topic" placeholder="z. B. Kap. 3 Kostenrechnung"></label>
         <label class="cell"><span>Methode</span><select id="s-method"></select></label>
         <label class="cell col"><span style="color:var(--sec);font-size:15px">Was hast du gelernt?</span><textarea id="s-note" placeholder="Notizen, Erkenntnisse, was unklar blieb …"></textarea></label>
       </div></div>
-      <div id="s-rates" style="display:grid;gap:18px"></div>
       <div id="s-nextwrap"><p class="sec-t">Als Nächstes in diesem Modul</p><div class="todo" id="s-next"></div><p class="foot">Gilt für das ganze Modul und wird beim Sichern übernommen.</p></div>
       <p class="foot" id="s-hint" style="margin:-10px 16px 0" hidden></p>
       <p class="err" id="s-err" role="alert"></p>
@@ -360,7 +360,7 @@ const nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
 const ng=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2});
 const n1=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
 const hrs=min=>nf.format(min/60)+' h';
-const dur=min=>{min=Math.round(min);return min<60?min+' Min.':Math.floor(min/60)+' h'+(min%60?' '+(min%60)+' Min.':'')};
+const dur=min=>{min=Math.round(min);return min<60?min+' Min.':Math.floor(min/60)+':'+pad(min%60)+' h'};
 const fa=v=>v==null?'–':n1.format(v);
 const fdate=s=>{const d=pdate(s),t=today();if(s===t)return'Heute';const y=new Date();y.setDate(y.getDate()-1);if(s===dstr(y))return'Gestern';return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})};
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -370,7 +370,7 @@ const COLORS=['#4c9d2f','#007aff','#ff2d55','#ff9500','#af52de','#5ac8fa','#ff3b
 const METHODS=['Skript / Vorlesung nacharbeiten','Übungsaufgaben','Altklausuren','Karteikarten','Zusammenfassung schreiben','Video / Online-Vorlesung','Lerngruppe','Präsenzveranstaltung','Sonstiges'];
 const RATES=[
   {k:'understanding',label:'Verständnis',lo:'kaum verstanden',hi:'sitzt',req:true},
-  {k:'load',label:'Belastung',lo:'sehr belastend',hi:'entspannt',req:true},
+  {k:'load',label:'Entspanntheit',lo:'sehr belastend',hi:'entspannt',req:true},
   {k:'focus',label:'Konzentration',lo:'abgelenkt',hi:'voll fokussiert',req:false}];
 const DEF_T={run:false,t0:null,acc:0,start:null,mod:''};
 
@@ -424,8 +424,8 @@ const sc=(v,l)=>typeof v==='number'?`<span class="sc s${v}" title="${l} ${v}"><s
 const chev='<svg class="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="m1 1 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function sessRows(list,showMod,emptyText){
   if(!list.length)return `<div class="empty">${emptyText||'Noch keine Lerneinheiten.'}</div>`;
-  return list.map(s=>{const m=modOf(s.moduleId);const bits=[showMod?label(m):'',fdate(s.date)+(s.start?', '+s.start:''),dur(+s.minutes||0),s.method].filter(Boolean);
-    return `<button class="cell ind press" type="button" data-edit="${esc(s.id)}"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(s.topic||m.name)}</b><small>${esc(bits.join(' · '))}</small></span><span class="pills">${sc(s.understanding,'V')}${sc(s.load,'B')}${sc(s.focus,'K')}</span></button>`}).join('');
+  return list.map(s=>{const m=modOf(s.moduleId);const bits=[showMod?label(m):'',dur(+s.minutes||0),fdate(s.date)+(s.start?', '+s.start:''),s.method].filter(Boolean);
+    return `<button class="cell ind press" type="button" data-edit="${esc(s.id)}"><i class="dot" style="background:${esc(m.color)}"></i><span class="st"><b>${esc(s.topic||m.name)}</b><small>${esc(bits.join(' · '))}</small></span><span class="pills">${sc(s.understanding,'V')}${sc(s.load,'E')}${sc(s.focus,'K')}</span></button>`}).join('');
 }
 
 /* ---------- Als Nächstes (Liste pro Modul) ---------- */
@@ -499,10 +499,10 @@ function renderLernen(){
   const all=sessList(),wk=dstr(monday(new Date()));
   const week=all.filter(s=>s.date>=wk),td=all.filter(s=>s.date===today()),l7=inRange(all,'7');
   $('#l-date').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
-  $('#l-kpis').innerHTML=tile('Heute',hrs(sum(td)),true)+(S.set.goal?`<div class="tile"><small>Woche · Ziel ${esc(nf.format(S.set.goal))} h</small><b>${esc(hrs(sum(week)))}</b><div style="height:6px;background:var(--fill);border-radius:3px;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,sum(week)/60/S.set.goal*100).toFixed(1)}%;background:var(--tint);border-radius:3px"></i></div></div>`:tile('Diese Woche',hrs(sum(week))))+tile('Ø Verständnis 7 T.',fa(avg(l7,'understanding')))+tile('Ø Belastung 7 T.',fa(avg(l7,'load')))+tile('Lerntage in Folge',String(streak(all)));
+  $('#l-kpis').innerHTML=tile('Heute',hrs(sum(td)),true)+(S.set.goal?`<div class="tile"><small>Woche · Ziel ${esc(nf.format(S.set.goal))} h</small><b>${esc(hrs(sum(week)))}</b><div style="height:6px;background:var(--fill);border-radius:3px;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,sum(week)/60/S.set.goal*100).toFixed(1)}%;background:var(--tint);border-radius:3px"></i></div></div>`:tile('Diese Woche',hrs(sum(week))))+tile('Ø Verständnis 7 T.',fa(avg(l7,'understanding')))+tile('Ø Entspanntheit 7 T.',fa(avg(l7,'load')))+tile('Lerntage in Folge',String(streak(all)));
   $('#l-recent').innerHTML=S.mods.size?sessRows(all.slice(0,5),true,'Starte die Stoppuhr oder trage eine Lernzeit ein.'):'<div class="empty">Leg zuerst deine Module an.<br><br><a class="pbtn press" href="#module">Zu den Modulen</a></div>';
   const un=unrated();
-  $('#l-unrated').innerHTML=un.length?`<div class="sh"><h2>Ohne Bewertung</h2></div><div class="group"><button class="cell press" type="button" id="l-rate"><span class="st"><b>${un.length} ${un.length===1?'Lerneinheit':'Lerneinheiten'} nachtragen</b><small>Verständnis und Belastung fehlen noch, älteste zuerst</small></span>${chev}</button></div>`:'';
+  $('#l-unrated').innerHTML=un.length?`<div class="sh"><h2>Ohne Bewertung</h2></div><div class="group"><button class="cell press" type="button" id="l-rate"><span class="st"><b>${un.length} ${un.length===1?'Lerneinheit':'Lerneinheiten'} nachtragen</b><small>Verständnis und Entspanntheit fehlen noch, älteste zuerst</small></span>${chev}</button></div>`:'';
   renderNext();backupBanner();
 }
 function renderModules(){
@@ -525,7 +525,7 @@ function renderDetail(){
   const ex=examInfo(m);
   $('#d-sub').innerHTML=esc([m.short?m.name:'',m.ects?nf.format(m.ects)+' ECTS':''].filter(Boolean).join(' · '))+(m.done?`<br><span style="color:var(--tint);font-weight:500">Abgeschlossen${m.doneAt?' am '+esc(new Date(m.doneAt).toLocaleDateString('de-DE')):''}</span>${m.gradeNote?'<br>'+esc(m.gradeNote):''}`:'')+(ex?`<br><span class="${ex.soon?'exam-soon':''}">${esc(ex.text)} (${esc(pdate(m.exam).toLocaleDateString('de-DE'))})</span>`:'');
   const l=sessList().filter(s=>s.moduleId===id);
-  $('#d-kpis').innerHTML=(m.done&&typeof m.grade==='number'?tile('Modulnote',ng.format(m.grade),true):'')+tile('Lernzeit',hrs(sum(l)),!(m.done&&typeof m.grade==='number'))+tile('Einheiten',String(l.length))+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'')+(m.ects?tile('Stunden je ECTS',nf.format(sum(l)/60/m.ects)):'');
+  $('#d-kpis').innerHTML=(m.done&&typeof m.grade==='number'?tile('Modulnote',ng.format(m.grade),true):'')+tile('Lernzeit',hrs(sum(l)),!(m.done&&typeof m.grade==='number'))+tile('Einheiten',String(l.length))+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Entspanntheit',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'')+(m.ects?tile('Stunden je ECTS',nf.format(sum(l)/60/m.ects)):'');
   mountList($('#d-next'),...liveList(id),'z. B. Aufgabe 3.4 rechnen, Buch S. 112–130 lesen');$('#d-nextwrap').hidden=!!m.done;$('#d-close').textContent=m.done?'Abschluss bearbeiten':'Modul abschließen';
   $('#d-list').innerHTML=sessRows(l,false,'Noch keine Lerneinheiten in diesem Modul.');
 }
@@ -537,12 +537,12 @@ function renderStats(){
   const ga=gradeAvg();
   let days=S.range==='all'?(l.length?dayDiff(l[l.length-1].date,today())+1:0):+S.range;
   const wkAvg=days?sum(l)/Math.max(1,days/7):0;
-  $('#s-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+tile('Ø pro Woche',l.length?hrs(wkAvg):'–')+(ga?tile(ga.w?'Ø Note (nach ECTS)':'Ø Note',n1.format(ga.v)):'')+tile('Einheiten',String(l.length))+tile('Ø Dauer',l.length?dur(sum(l)/l.length):'–')+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Belastung',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'');
+  $('#s-kpis').innerHTML=tile('Lernzeit',hrs(sum(l)),true)+tile('Ø pro Woche',l.length?hrs(wkAvg):'–')+(ga?tile(ga.w?'Ø Note (nach ECTS)':'Ø Note',n1.format(ga.v)):'')+tile('Einheiten',String(l.length))+tile('Ø Dauer',l.length?dur(sum(l)/l.length):'–')+tile('Ø Verständnis',fa(avg(l,'understanding')))+tile('Ø Entspanntheit',fa(avg(l,'load')))+(focusOn()?tile('Ø Konzentration',fa(avg(l,'focus'))):'');
   const m0=monday(new Date()),wks=[];
   for(let i=11;i>=0;i--){const a=new Date(m0);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);wks.push({a:dstr(a),b:dstr(b),lab:a.getDate()+'.'+(a.getMonth()+1)+'.',cur:i===0})}
   wks.forEach(w=>{const x=all.filter(s=>s.date>=w.a&&s.date<w.b);w.min=sum(x);w.u=avg(x,'understanding');w.l=avg(x,'load');w.f=avg(x,'focus')});
   const w8=wks.slice(-8);const cellQ=v=>v==null?'<b>·</b>':`<b class="q${Math.round(v)}">${n1.format(v)}</b>`;
-  $('#s-mood').innerHTML='<div class="mood"><span></span>'+w8.map(w=>`<span>${w.lab}</span>`).join('')+'<span style="text-align:start">Verständnis</span>'+w8.map(w=>cellQ(w.u)).join('')+'<span style="text-align:start">Belastung</span>'+w8.map(w=>cellQ(w.l)).join('')+(focusOn()?'<span style="text-align:start">Konzentr.</span>'+w8.map(w=>cellQ(w.f)).join(''):'')+'</div>';
+  $('#s-mood').innerHTML='<div class="mood"><span></span>'+w8.map(w=>`<span>${w.lab}</span>`).join('')+'<span style="text-align:start">Verständnis</span>'+w8.map(w=>cellQ(w.u)).join('')+'<span style="text-align:start">Entspannth.</span>'+w8.map(w=>cellQ(w.l)).join('')+(focusOn()?'<span style="text-align:start">Konzentr.</span>'+w8.map(w=>cellQ(w.f)).join(''):'')+'</div>';
   const mx=Math.max(60,...wks.map(w=>w.min));
   $('#s-weeks').innerHTML=wks.map(w=>`<div class="wk${w.cur?' cur':''}" title="Woche ab ${w.lab}: ${hrs(w.min)}"><b>${w.min?nf.format(w.min/60):''}</b><i style="height:calc((100% - 40px)*${(w.min/mx).toFixed(4)})"></i><span>${w.lab}</span></div>`).join('');
   const rows=mods().map(m=>{const x=l.filter(s=>s.moduleId===m.id);return{m,min:sum(x),n:x.length,u:avg(x,'understanding'),lo:avg(x,'load'),f:avg(x,'focus')}});
@@ -551,7 +551,7 @@ function renderStats(){
   const byM=[...new Set([...M(),...l.map(s=>s.method).filter(Boolean)])].concat(['Ohne Angabe']).map(name=>{const x=l.filter(s=>(s.method||'Ohne Angabe')===name);return{name,min:sum(x),u:avg(x,'understanding')}}).filter(x=>x.min);
   const mm=Math.max(1,...byM.map(x=>x.min));
   $('#s-methods').innerHTML=byM.length?byM.sort((a,b)=>b.min-a.min).map(x=>`<div class="hbar"><span title="${esc(x.name)}">${esc(x.name)}</span><span class="tr"><i style="width:${(x.min/mm*100).toFixed(1)}%;background:var(--blue)"></i></span><em>${hrs(x.min)} · V ${fa(x.u)}</em></div>`).join(''):'<p class="foot" style="margin:6px 0">Noch keine Einträge.</p>';
-  $('#s-modrows').innerHTML=rows.length?rows.map(r=>`<a class="cell ind press" href="#modul-${esc(r.m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(r.m.color)}"></i><span class="st"><b>${esc(label(r.m))}</b><small>${esc(hrs(r.min)+' · '+r.n+(r.n===1?' Einheit':' Einheiten'))}</small></span><span class="avgs"><span>V ${fa(r.u)}</span><span>B ${fa(r.lo)}</span>${focusOn()?`<span>K ${fa(r.f)}</span>`:''}</span></a>`).join(''):'<div class="empty">Noch keine Module.</div>';
+  $('#s-modrows').innerHTML=rows.length?rows.map(r=>`<a class="cell ind press" href="#modul-${esc(r.m.id)}" style="color:inherit;text-decoration:none"><i class="dot" style="background:${esc(r.m.color)}"></i><span class="st"><b>${esc(label(r.m))}</b><small>${esc(hrs(r.min)+' · '+r.n+(r.n===1?' Einheit':' Einheiten'))}</small></span><span class="avgs"><span>V ${fa(r.u)}</span><span>E ${fa(r.lo)}</span>${focusOn()?`<span>K ${fa(r.f)}</span>`:''}</span></a>`).join(''):'<div class="empty">Noch keine Module.</div>';
   $('#s-all').innerHTML=sessRows(l,true);
 }
 
@@ -783,7 +783,7 @@ showBackupInfo();
 /* ---------- CSV ---------- */
 const csvCell=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 $('#csv-copy').addEventListener('click',async()=>{
-  const head=['Datum','Start','Modul','Minuten','Thema','Methode','Verständnis','Belastung','Konzentration','Notiz'];
+  const head=['Datum','Start','Modul','Minuten','Thema','Methode','Verständnis','Entspanntheit','Konzentration','Notiz'];
   const rows=sessList().reverse().map(s=>{const[y,m,d]=s.date.split('-');return[`${d}.${m}.${y}`,s.start,modOf(s.moduleId).name,s.minutes,s.topic,s.method,s.understanding,s.load,s.focus,s.note].map(csvCell).join(';')});
   try{await navigator.clipboard.writeText([head.join(';'),...rows].join('\n'));toast(rows.length+' Einträge kopiert')}catch(e){toast('Kopieren wurde blockiert')}
 });
@@ -816,7 +816,7 @@ $('#imp-go').addEventListener('click',()=>{
   msg.textContent=`${ok} Lerneinheiten importiert`+(newMods?`, ${newMods} Module neu angelegt`:'')+(dup?`, ${dup} schon vorhandene übersprungen`:'')+(bad.length?`. Nicht übernommen, bitte Datum, Dauer und Modul prüfen: Zeile ${bad.slice(0,8).join(', ')}${bad.length>8?' …':''}`:'.');
   if(ok)$('#imp-text').value='';
 });
-addEventListener('claude:export',e=>e.detail.setRows('#s-all',sessList().map(s=>({Datum:s.date,Start:s.start||'',Modul:modOf(s.moduleId).name,Minuten:String(s.minutes),Thema:s.topic||'',Methode:s.method||'',Verständnis:String(s.understanding??''),Belastung:String(s.load??''),Konzentration:String(s.focus??''),'Was gelernt':s.note||''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#s-all',sessList().map(s=>({Datum:s.date,Start:s.start||'',Modul:modOf(s.moduleId).name,Minuten:String(s.minutes),Thema:s.topic||'',Methode:s.method||'',Verständnis:String(s.understanding??''),Entspanntheit:String(s.load??''),Konzentration:String(s.focus??''),'Was gelernt':s.note||''}))));
 
 /* ---------- storage ---------- */
 function startLocal(){

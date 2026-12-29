@@ -1,6 +1,6 @@
 # Lernlog
 
-Lern-App fürs Studium: Module, Lernzeiten mit Stoppuhr, Verständnis und Belastung (1–5), Statistik.
+Lern-App fürs Studium: Module, Lernzeiten mit Stoppuhr, Verständnis und Entspanntheit (1–5), Statistik.
 Die App enthält keine Daten. Alle Einträge liegen nur auf dem Gerät, auf dem sie installiert ist.
 
 ## Online stellen (GitHub Pages)
